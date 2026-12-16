@@ -1,0 +1,166 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace qtype_algebrapro;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use question_attempt_step;
+use question_state;
+
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
+require_once($CFG->dirroot . '/question/type/algebrapro/tests/helper.php');
+
+/**
+ * Tests for the question definition class.
+ *
+ * @package    qtype_algebrapro
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+#[CoversClass(\qtype_algebrapro_question::class)]
+final class question_test extends \advanced_testcase {
+    /**
+     * Start a question with a variant.
+     *
+     * @param string $which
+     * @param int $variant
+     * @return \qtype_algebrapro_question
+     */
+    private function started(string $which, int $variant = 1): \qtype_algebrapro_question {
+        $q = \test_question_maker::make_question('algebrapro', $which);
+        $q->start_attempt(new question_attempt_step(), $variant);
+        return $q;
+    }
+
+    public function test_grading_with_partial_credit(): void {
+        $q = $this->started('derivative');
+        $this->assertEquals([1.0, question_state::$gradedright], $q->grade_response(['ans1' => '6x - 1']));
+        $this->assertEquals([1.0, question_state::$gradedright], $q->grade_response(['ans1' => '-1 + 6*x']));
+        $this->assertEquals([0.5, question_state::$gradedpartial], $q->grade_response(['ans1' => '6x']));
+        $this->assertEquals([0.0, question_state::$gradedwrong], $q->grade_response(['ans1' => '3x^2']));
+    }
+
+    public function test_complete_and_gradable(): void {
+        $q = $this->started('twoparts');
+        $this->assertFalse($q->is_complete_response([]));
+        $this->assertFalse($q->is_complete_response(['ans1' => '3']));
+        $this->assertTrue($q->is_gradable_response(['ans1' => '3']));
+        $this->assertTrue($q->is_complete_response(['ans1' => '3', 'ans2' => '-1']));
+        $this->assertFalse($q->is_complete_response(['ans1' => '3', 'ans2' => '(']));
+        $this->assertNotEmpty($q->get_validation_error(['ans1' => '3']));
+    }
+
+    public function test_follow_through(): void {
+        $q = $this->started('twoparts');
+        // Wrong in (a) but consistent in (b): half the marks.
+        [$fraction] = $q->grade_response(['ans1' => '2', 'ans2' => '1']);
+        $this->assertEqualsWithDelta(0.5, $fraction, 1e-9);
+        [$fraction] = $q->grade_response(['ans1' => '3', 'ans2' => '-1']);
+        $this->assertEqualsWithDelta(1.0, $fraction, 1e-9);
+    }
+
+    public function test_validation(): void {
+        $q = $this->started('derivative');
+        $valid = $q->validate_input($q->get_input('ans1'), '6x-1');
+        $this->assertSame('valid', $valid['status']);
+        $this->assertSame('6*x-1', str_replace(' ', '', $valid['plain']));
+        $invalid = $q->validate_input($q->get_input('ans1'), 'sin x');
+        $this->assertSame('invalid', $invalid['status']);
+        $this->assertSame(get_string('err_needbrackets', 'qtype_algebrapro', 'sin'), $invalid['error']);
+        $this->assertSame('blank', $q->validate_input($q->get_input('ans1'), '  ')['status']);
+    }
+
+    public function test_matrix(): void {
+        $q = $this->started('matrix');
+        $this->assertEquals([1.0, question_state::$gradedright], $q->grade_response(['ans1' => '[[5, 4], [1, 2]]']));
+        [$fraction] = $q->grade_response(['ans1' => '[[3, 6], [1, 4]]']);
+        $this->assertEqualsWithDelta(0.2, $fraction, 1e-9);
+        $this->assertSame('invalid', $q->validate_input($q->get_input('ans1'), 'x')['status']);
+    }
+
+    public function test_variants_are_stable(): void {
+        $q = \test_question_maker::make_question('algebrapro', 'chainrule');
+        $this->assertSame(10, $q->get_num_variants());
+        $texts = [];
+        foreach ([1, 2, 3, 1] as $variant) {
+            $q = $this->started('chainrule', $variant);
+            $texts[] = $q->get_variable('a') ? \qtype_algebrapro\cas\printer::plain($q->get_variable('a')) : '';
+            // The model answer always gets full marks.
+            [$fraction] = $q->grade_response($q->get_correct_response());
+            $this->assertEqualsWithDelta(1.0, $fraction, 1e-9);
+        }
+        $this->assertSame($texts[0], $texts[3]);
+        $this->assertSame(1, \test_question_maker::make_question('algebrapro', 'derivative')->get_num_variants());
+    }
+
+    public function test_attempt_state_is_restored(): void {
+        $q = \test_question_maker::make_question('algebrapro', 'chainrule');
+        $step = new question_attempt_step();
+        $q->start_attempt($step, 4);
+        $a = \qtype_algebrapro\cas\printer::plain($q->get_variable('a'));
+        $this->assertNotNull($step->get_qt_var('_var_a'));
+
+        // A later change of the random variables does not change running attempts.
+        $q2 = \test_question_maker::make_question('algebrapro', 'chainrule');
+        $q2->randomvars = "a = 99\nf = sin(a*x^2)\ndf = diff(f, x)";
+        $q2->apply_attempt_state($step);
+        $this->assertSame($a, \qtype_algebrapro\cas\printer::plain($q2->get_variable('a')));
+    }
+
+    public function test_summaries(): void {
+        $q = $this->started('twoparts');
+        $this->assertSame('ans1: 3; ans2: -1', $q->summarise_response(['ans1' => '3', 'ans2' => '-1']));
+        $this->assertSame(['ans1' => '3', 'ans2' => '-1'], $q->un_summarise_response('ans1: 3; ans2: -1'));
+        $this->assertStringContainsString('3', $q->get_right_answer_summary());
+        $this->assertNotEmpty($q->get_question_summary());
+        $this->assertSame(['ans1' => '3', 'ans2' => '-1'], array_map('strval', $q->get_correct_response()));
+    }
+
+    public function test_classify_and_parts(): void {
+        $q = $this->started('twoparts');
+        $classified = $q->classify_response(['ans1' => '3', 'ans2' => '0']);
+        $this->assertArrayHasKey('prt1', $classified);
+        $this->assertEqualsWithDelta(1.0, $classified['prt1']->fraction, 1e-9);
+        $this->assertEqualsWithDelta(0.0, $classified['prt2']->fraction, 1e-9);
+        $this->assertSame([1, 2], $q->get_num_parts_right(['ans1' => '3', 'ans2' => '0']));
+        $this->assertSame(['ans1' => '3', 'ans2' => ''], $q->clear_wrong_from_response(['ans1' => '3', 'ans2' => '0']));
+    }
+
+    public function test_same_response(): void {
+        $q = $this->started('derivative');
+        $this->assertTrue($q->is_same_response(['ans1' => '6x-1'], ['ans1' => '6x-1']));
+        $this->assertFalse($q->is_same_response(['ans1' => '6x-1'], ['ans1' => '6x']));
+    }
+
+    public function test_start_attempt_writes_nothing(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $before = $DB->perf_get_writes();
+        $this->started('chainrule', 3);
+        $this->assertSame($before, $DB->perf_get_writes());
+    }
+
+    public function test_broken_variables_are_reported(): void {
+        $q = \test_question_maker::make_question('algebrapro', 'derivative');
+        $q->randomvars = 'a = 1/0';
+        $q->start_attempt(new question_attempt_step(), 1);
+        $this->assertNotNull($q->get_variable_error());
+    }
+}

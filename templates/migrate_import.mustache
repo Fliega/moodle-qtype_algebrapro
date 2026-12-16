@@ -1,0 +1,46 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_algebrapro/migrate_import
+
+    Upload form for importing STACK questions from Moodle XML.
+    Copyright 2026 Fliega (https://github.com/Fliega), author Fliega.
+
+    Context variables required for this template:
+    * hascategories, form, backurl
+
+    Example context (json):
+    {"hascategories": true, "form": "<form></form>", "backurl": "#"}
+}}
+<div class="qap-surface qap-import">
+    <div class="qap-pagehead d-flex align-items-start gap-3 mb-3">
+        <span class="qap-pagehead-icon" aria-hidden="true">{{#pix}}i/import, core{{/pix}}</span>
+        <div>
+            <h3 class="h4 mb-1">{{#str}}importstack, qtype_algebrapro{{/str}}</h3>
+            <p class="text-body-secondary mb-0">{{#str}}importintro, qtype_algebrapro{{/str}}</p>
+        </div>
+    </div>
+    {{#hascategories}}
+        <div class="qap-card"><div class="qap-card-body">{{{form}}}</div></div>
+    {{/hascategories}}
+    {{^hascategories}}
+        <div class="qap-empty text-center p-4 rounded border">
+            <p class="mb-3">{{#str}}importnocategories, qtype_algebrapro{{/str}}</p>
+            <a class="btn btn-outline-secondary" href="{{backurl}}">{{#str}}backtolist, qtype_algebrapro{{/str}}</a>
+        </div>
+    {{/hascategories}}
+</div>

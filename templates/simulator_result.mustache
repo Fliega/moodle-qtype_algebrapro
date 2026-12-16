@@ -1,0 +1,66 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_algebrapro/simulator_result
+
+    Result of the variant preview on the editing form.
+    Copyright 2026 Fliega (https://github.com/Fliega), author Fliega.
+
+    Context variables required for this template:
+    * seed, ok, problems, hasproblems, variables, hasvariables, questiontext, models, scores
+
+    Example context (json):
+    {
+        "seed": 3, "ok": true, "problems": [], "hasproblems": false,
+        "variables": [{"name": "a", "value": "-3"}, {"name": "df", "value": "-6*x*cos(-3*x^2)"}], "hasvariables": true,
+        "questiontext": "<p>Differentiate sin(-3x^2).</p>",
+        "models": [{"name": "ans1", "value": "-6*x*cos(-3*x^2)"}],
+        "scores": [{"name": "prt1", "percent": "100", "full": true}]
+    }
+}}
+<div class="qap-card mt-1">
+    <div class="qap-card-head d-flex align-items-center gap-2">
+        <span class="me-auto">{{#str}}stressvariant, qtype_algebrapro, {{seed}}{{/str}}</span>
+        {{#ok}}<span class="qap-compat qap-compat-ready">&#10003; {{#str}}validsyntax, qtype_algebrapro{{/str}}</span>{{/ok}}
+        {{^ok}}<span class="qap-compat qap-compat-manual">&#9888; {{#str}}previewproblems, qtype_algebrapro{{/str}}</span>{{/ok}}
+    </div>
+    <div class="qap-card-body">
+        {{#hasproblems}}
+        <ul class="text-danger small mb-2">{{#problems}}<li>{{.}}</li>{{/problems}}</ul>
+        {{/hasproblems}}
+        <div class="row g-3">
+            {{#hasvariables}}
+            <div class="col-md-5">
+                <div class="small fw-semibold text-body-secondary mb-1">{{#str}}randomvaluesof, qtype_algebrapro{{/str}}</div>
+                <table class="table table-sm mb-0">
+                    <caption class="visually-hidden">{{#str}}randomvars, qtype_algebrapro{{/str}}</caption>
+                    <tbody>
+                        {{#variables}}<tr><th scope="row" class="pe-3 fw-normal"><code>{{name}}</code></th><td><code>{{value}}</code></td></tr>{{/variables}}
+                    </tbody>
+                </table>
+            </div>
+            {{/hasvariables}}
+            <div class="col">
+                {{#questiontext}}<div class="qap-sim-text border rounded p-2 mb-2">{{{questiontext}}}</div>{{/questiontext}}
+                <ul class="list-unstyled mb-0 small">
+                    {{#models}}<li class="mb-1">{{#str}}modelanswerscore, qtype_algebrapro, {{name}}{{/str}} <code>{{value}}</code></li>{{/models}}
+                    {{#scores}}<li class="mb-1"><span class="qap-compat {{#full}}qap-compat-ready{{/full}}{{^full}}qap-compat-review{{/full}}">{{name}}: {{percent}}%</span></li>{{/scores}}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

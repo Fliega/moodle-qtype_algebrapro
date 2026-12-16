@@ -1,0 +1,120 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_algebrapro/migration_report
+
+    Preview of one STACK question converted to AlgebraPro, with the result of a stress test.
+    Copyright 2026 Fliega (https://github.com/Fliega), author Fliega.
+
+    Context variables required for this template:
+    * id, name, ready, review, manual, issues, hasissues, features, randomvars, variables, numvariants, inputs, prts,
+      questiontext, stress, canduplicate, sesskey, actionurl, backurl
+
+    Example context (json):
+    {
+        "id": 12, "name": "Kettenregel: Ableitung", "ready": true, "review": false, "manual": false,
+        "issues": [], "hasissues": false, "features": [{"label": "AlgEquiv"}],
+        "randomvars": "a = rand_nonzero(-5, 5);", "variables": "x", "numvariants": 50,
+        "inputs": [{"name": "ans1", "type": "Algebraic expression", "model": "a*cos(a*x)"}],
+        "prts": [{"name": "prt1", "weight": "1", "nodes": [{"id": 1, "test": "AlgEquiv", "sans": "ans1",
+            "tans": "a*cos(a*x)"}]}],
+        "questiontext": "Differentiate sin(a x).",
+        "stress": {"passed": 50, "checked": 50, "allpassed": true, "failures": [], "ms": "41"},
+        "canduplicate": true, "sesskey": "abc", "actionurl": "#", "backurl": "#"
+    }
+}}
+<div class="qap-surface qap-report">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <h3 class="h4 mb-0 me-auto">{{name}}</h3>
+        {{#ready}}<span class="qap-compat qap-compat-ready">{{#pix}}i/checked, core{{/pix}}{{#str}}status_ready, qtype_algebrapro{{/str}}</span>{{/ready}}
+        {{#review}}<span class="qap-compat qap-compat-review">{{#pix}}i/warning, core{{/pix}}{{#str}}status_review, qtype_algebrapro{{/str}}</span>{{/review}}
+        {{#manual}}<span class="qap-compat qap-compat-manual">{{#pix}}i/invalid, core{{/pix}}{{#str}}status_manual, qtype_algebrapro{{/str}}</span>{{/manual}}
+    </div>
+
+    {{#hasissues}}
+    <section class="qap-card mb-3" aria-labelledby="qap-rep-issues">
+        <h4 class="qap-card-head" id="qap-rep-issues">{{#str}}conversionnotes, qtype_algebrapro{{/str}}</h4>
+        <ul class="qap-card-body mb-0">
+            {{#issues}}<li>{{text}}</li>{{/issues}}
+        </ul>
+    </section>
+    {{/hasissues}}
+
+    <div class="row g-3">
+        <div class="col-12 col-lg-6">
+            <section class="qap-card h-100" aria-labelledby="qap-rep-def">
+                <h4 class="qap-card-head" id="qap-rep-def">{{#str}}converteddefinition, qtype_algebrapro{{/str}}</h4>
+                <div class="qap-card-body">
+                    <p class="small text-body-secondary mb-1">{{#str}}questiontext, question{{/str}}</p>
+                    <p class="qap-quote">{{questiontext}}</p>
+                    <p class="small text-body-secondary mb-1">{{#str}}randomvars, qtype_algebrapro{{/str}}</p>
+                    <pre class="qap-code-block">{{randomvars}}{{^randomvars}}-{{/randomvars}}</pre>
+                    <dl class="row small mb-0">
+                        <dt class="col-sm-5">{{#str}}variables, qtype_algebrapro{{/str}}</dt><dd class="col-sm-7"><code>{{variables}}</code></dd>
+                        <dt class="col-sm-5">{{#str}}numvariants, qtype_algebrapro{{/str}}</dt><dd class="col-sm-7">{{numvariants}}</dd>
+                        <dt class="col-sm-5">{{#str}}stackfeatures, qtype_algebrapro{{/str}}</dt>
+                        <dd class="col-sm-7">{{#features}}<span class="qap-feature me-1">{{label}}</span>{{/features}}</dd>
+                    </dl>
+                </div>
+            </section>
+        </div>
+        <div class="col-12 col-lg-6">
+            <section class="qap-card h-100" aria-labelledby="qap-rep-inputs">
+                <h4 class="qap-card-head" id="qap-rep-inputs">{{#str}}inputsheader, qtype_algebrapro{{/str}}</h4>
+                <div class="qap-card-body">
+                    <table class="table table-sm mb-3">
+                        <thead><tr><th scope="col">{{#str}}inputname, qtype_algebrapro{{/str}}</th><th scope="col">{{#str}}inputtype, qtype_algebrapro{{/str}}</th><th scope="col">{{#str}}inputmodel, qtype_algebrapro{{/str}}</th></tr></thead>
+                        <tbody>{{#inputs}}<tr><td><code>{{name}}</code></td><td>{{type}}</td><td><code>{{model}}</code></td></tr>{{/inputs}}</tbody>
+                    </table>
+                    {{#prts}}
+                    <div class="qap-prt-mini mb-2">
+                        <div class="qap-prt-mini-head">{{#pix}}tree, qtype_algebrapro{{/pix}} {{name}} <span class="text-body-secondary">&middot; {{#str}}prtweight, qtype_algebrapro{{/str}} {{weight}}</span></div>
+                        <ol class="small mb-0 ps-4">
+                            {{#nodes}}<li value="{{id}}"><span class="qap-feature">{{test}}</span> <code>{{sans}}</code> &harr; <code>{{tans}}</code></li>{{/nodes}}
+                        </ol>
+                    </div>
+                    {{/prts}}
+                </div>
+            </section>
+        </div>
+    </div>
+
+    {{#stress}}
+    <section class="qap-stress-box p-3 mt-3 {{^allpassed}}qap-stress-fail{{/allpassed}}" aria-labelledby="qap-rep-stress">
+        <h4 class="h6 mb-1" id="qap-rep-stress">{{#str}}stresstest, qtype_algebrapro{{/str}}</h4>
+        <p class="mb-0">{{#str}}stressresult, qtype_algebrapro, {"passed": {{passed}}, "checked": {{checked}}, "ms": "{{ms}}"}{{/str}}</p>
+        {{#failures.0}}
+        <ul class="small mb-0 mt-2">
+            {{#failures}}<li>{{#str}}stressvariant, qtype_algebrapro, {{seed}}{{/str}}: {{message}}</li>{{/failures}}
+        </ul>
+        {{/failures.0}}
+    </section>
+    {{/stress}}
+    {{^stress}}
+    <div class="alert alert-danger mt-3 mb-0">{{#str}}stressnotrun, qtype_algebrapro{{/str}}</div>
+    {{/stress}}
+
+    <form method="post" action="{{actionurl}}" class="qap-actionbar d-flex flex-wrap gap-2 justify-content-end mt-3 p-3 rounded border">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="duplicate">
+        <input type="hidden" name="ids[]" value="{{id}}">
+        <a class="btn btn-outline-secondary me-auto" href="{{backurl}}">{{#str}}backtolist, qtype_algebrapro{{/str}}</a>
+        {{#canduplicate}}
+        <button type="submit" class="btn btn-primary">{{#pix}}e/copy, core{{/pix}}{{#str}}duplicatethis, qtype_algebrapro{{/str}}</button>
+        {{/canduplicate}}
+    </form>
+</div>

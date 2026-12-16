@@ -1,0 +1,175 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace qtype_algebrapro;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use qtype_algebrapro\migrator\stack_migrator;
+
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->libdir . '/questionlib.php');
+require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
+require_once($CFG->dirroot . '/question/format.php');
+require_once($CFG->dirroot . '/question/format/xml/format.php');
+require_once($CFG->dirroot . '/question/type/algebrapro/questiontype.php');
+require_once($CFG->dirroot . '/question/type/algebrapro/tests/helper.php');
+
+/**
+ * Tests for the question type class: saving, loading, import and export.
+ *
+ * @package    qtype_algebrapro
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+#[CoversClass(\qtype_algebrapro::class)]
+#[CoversClass(stack_migrator::class)]
+final class questiontype_test extends \advanced_testcase {
+    /**
+     * Create a question with the generator.
+     *
+     * @param string $which
+     * @return \stdClass Question data as loaded by the question bank.
+     */
+    private function create(string $which = 'derivative'): \stdClass {
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category();
+        $question = $generator->create_question('algebrapro', $which, ['category' => $category->id]);
+        return \question_bank::load_question_data($question->id);
+    }
+
+    public function test_basics(): void {
+        $qtype = new \qtype_algebrapro();
+        $this->assertSame('algebrapro', $qtype->name());
+        $this->assertSame(0, $qtype->get_random_guess_score(new \stdClass()));
+        $this->assertTrue($qtype->is_real_question_type());
+    }
+
+    public function test_save_and_load(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $data = $this->create('twoparts');
+        $this->assertSame('algebrapro', $data->qtype);
+        $inputs = json_decode($data->options->inputs, true);
+        $this->assertSame(['ans1', 'ans2'], array_column($inputs, 'name'));
+        $this->assertSame('numeric', $inputs[0]['type']);
+        $prts = json_decode($data->options->prts, true);
+        $this->assertCount(2, $prts);
+        $this->assertSame('f({ans1})', $prts[1]['nodes'][0]['tans']);
+        $this->assertCount(2, $data->hints);
+
+        $question = \question_bank::load_question($data->id);
+        $this->assertInstanceOf(\qtype_algebrapro_question::class, $question);
+        $this->assertSame(['prt1' => [], 'prt2' => []], \question_bank::get_qtype('algebrapro')->get_possible_responses($data));
+    }
+
+    public function test_missing_options_show_notice(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $data = $this->create();
+        $DB->delete_records('qtype_algebrapro_options', ['questionid' => $data->id]);
+        \question_bank::notify_question_edited($data->id);
+        $question = \question_bank::load_question($data->id);
+        $this->assertTrue($question->broken);
+    }
+
+    public function test_xml_round_trip(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $data = $this->create('chainrule');
+
+        $exporter = new \qformat_xml();
+        $xml = $exporter->writequestion($data);
+        $this->assertStringContainsString('<question type="algebrapro">', $xml);
+        $this->assertStringContainsString('rand_nonzero', $xml);
+
+        $importer = new \qformat_xml();
+        $parsed = class_exists(\core\xml_parser::class)
+            ? (new \core\xml_parser())->parse($xml, 0) : xmlize($xml, 0);
+        $imported = $importer->try_importing_using_qtypes($parsed['question'], null, null, 'algebrapro');
+        $this->assertSame('algebrapro', $imported->qtype);
+        $this->assertSame($data->options->randomvars, $imported->randomvars);
+        $this->assertEquals(json_decode($data->options->prts, true), json_decode($imported->prts, true));
+        $this->assertEquals(json_decode($data->options->inputs, true), json_decode($imported->inputs, true));
+        $this->assertEquals((int)$data->options->numvariants, (int)$imported->numvariants);
+        $this->assertSame($data->options->correctfeedback, $imported->correctfeedback['text']);
+    }
+
+    public function test_import_stack_xml_file(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category();
+        $sink = $this->redirectEvents();
+        $result = stack_migrator::import_file(file_get_contents(__DIR__ . '/fixtures/stack_questions.xml'), $category);
+        $events = $sink->get_events();
+
+        $this->assertSame(1, $result['skipped']);
+        $this->assertSame(['ready', 'review', 'manual'], array_column($result['imported'], 'status'));
+        $this->assertNotEmpty($result['imported'][2]['issues']);
+
+        $ids = $DB->get_fieldset_sql("SELECT q.id
+                                        FROM {question} q
+                                        JOIN {question_versions} qv ON qv.questionid = q.id
+                                        JOIN {question_bank_entries} qbe ON qbe.id = qv.questionbankentryid
+                                       WHERE qbe.questioncategoryid = ? AND q.qtype = 'algebrapro'
+                                    ORDER BY q.id", [$category->id]);
+        $this->assertCount(3, $ids);
+        $first = \question_bank::load_question($ids[0]);
+        $this->assertSame(12, $first->numvariants);
+        $this->assertSame('Kettenregel: Ableitung', $first->name);
+        $first->start_attempt(new \question_attempt_step(), 1);
+        [$fraction] = $first->grade_response($first->get_correct_response());
+        $this->assertEqualsWithDelta(1.0, $fraction, 1e-9);
+        $this->assertCount(1, $first->hints);
+
+        $imported = array_filter($events, fn($e) => $e instanceof event\stack_xml_imported);
+        $this->assertCount(1, $imported);
+        $event = reset($imported);
+        $this->assertSame(3, $event->other['imported']);
+        $this->assertNotEmpty($event->get_description());
+    }
+
+    public function test_import_bad_file(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $category = $this->getDataGenerator()->get_plugin_generator('core_question')->create_question_category();
+        $this->expectException(\moodle_exception::class);
+        stack_migrator::import_file('<quiz><question', $category);
+    }
+
+    public function test_standard_import_of_stack_question(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $xml = file_get_contents(__DIR__ . '/fixtures/stack_questions.xml');
+        $parsed = class_exists(\core\xml_parser::class)
+            ? (new \core\xml_parser())->parse($xml, 0) : xmlize($xml, 0);
+        $importer = new \qformat_xml();
+        $qo = \question_bank::get_qtype('algebrapro')->import_from_xml(
+            $parsed['quiz']['#']['question'][0],
+            null,
+            $importer,
+            'stack'
+        );
+        $this->assertSame('algebrapro', $qo->qtype);
+        $this->assertStringContainsString('rand_with_step', $qo->randomvars);
+        $this->assertStringContainsString('[[input:ans1]]', $qo->questiontext);
+    }
+}

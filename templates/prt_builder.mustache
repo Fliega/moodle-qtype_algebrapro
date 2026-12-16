@@ -1,0 +1,163 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_algebrapro/prt_builder
+
+    Visual editor for potential response trees. The JavaScript keeps the JSON field of the form
+    in step with these cards.
+    Copyright 2026 Fliega (https://github.com/Fliega), author Fliega.
+
+    Data attributes required for JS:
+    * data-prt, data-node, data-field, data-branch, data-action
+
+    Context variables required for this template:
+    * prts - list of response trees, each with index, name, weight, feedbackvars, first options and nodes
+    * nodes - list with index, id, description, tests, sans, tans, options, showoptions, quiet and branches
+    * branches - list with key, label, modes, score, feedback, nexts and note
+
+    Example context (json):
+    {
+        "prts": [{
+            "index": 0, "number": 1, "name": "prt1", "weight": 1, "feedbackvars": "", "canremove": false,
+            "firsts": [{"value": 1, "label": "Node 1", "selected": true}],
+            "nodes": [{
+                "index": 0, "uid": "0-0", "id": 1, "description": "", "canremove": false,
+                "tests": [{"value": "AlgEquiv", "label": "AlgEquiv (algebraic equivalence)", "selected": true}],
+                "sans": "ans1", "tans": "6*x - 1", "options": "", "showoptions": false, "quiet": false,
+                "branches": [
+                    {"key": "true", "label": "True branch", "istrue": true,
+                     "modes": [{"value": "=", "label": "=", "selected": true}],
+                     "score": 1, "feedback": "Correct derivative!", "note": "prt1-1-T",
+                     "nexts": [{"value": -1, "label": "Stop", "selected": true}]},
+                    {"key": "false", "label": "False branch", "istrue": false,
+                     "modes": [{"value": "=", "label": "=", "selected": true}],
+                     "score": 0, "feedback": "", "note": "prt1-1-F",
+                     "nexts": [{"value": -1, "label": "Stop", "selected": true}]}
+                ]
+            }]
+        }]
+    }
+}}
+<div class="qap-prt-builder">
+    <div class="qap-prt-problems alert alert-warning d-none" role="alert">
+        <div class="fw-semibold mb-1">{{#str}}prtproblems, qtype_algebrapro{{/str}}</div>
+        <ul class="mb-0 qap-prt-problemlist"></ul>
+    </div>
+    {{#prts}}
+    <section class="card mb-3 qap-prt" data-prt="{{index}}" aria-labelledby="qap-prt-title-{{index}}">
+        <div class="card-header d-flex flex-wrap align-items-center gap-2 qap-prt-header">
+            <i class="fa fa-sitemap" aria-hidden="true"></i>
+            <h4 class="h6 mb-0 me-auto" id="qap-prt-title-{{index}}">{{#str}}prttitle, qtype_algebrapro, {{number}}{{/str}}</h4>
+            <label class="small mb-0" for="qap-prt-{{index}}-name">{{#str}}prtname, qtype_algebrapro{{/str}}</label>
+            <input type="text" class="form-control form-control-sm w-auto" size="8" id="qap-prt-{{index}}-name" data-field="name" value="{{name}}">
+            <label class="small mb-0" for="qap-prt-{{index}}-weight">{{#str}}prtweight, qtype_algebrapro{{/str}}</label>
+            <input type="number" class="form-control form-control-sm qap-narrow" min="0" step="0.1" id="qap-prt-{{index}}-weight" data-field="weight" value="{{weight}}">
+            <label class="small mb-0" for="qap-prt-{{index}}-first">{{#str}}firstnode, qtype_algebrapro{{/str}}</label>
+            <select class="form-select form-select-sm w-auto" id="qap-prt-{{index}}-first" data-field="first">
+                {{#firsts}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/firsts}}
+            </select>
+            {{#canremove}}
+            <button type="button" class="btn btn-sm btn-outline-danger" data-action="remove-prt">{{#str}}removeprt, qtype_algebrapro{{/str}}</button>
+            {{/canremove}}
+        </div>
+        <div class="card-body">
+            <details class="mb-3"{{#feedbackvars}} open{{/feedbackvars}}>
+                <summary>{{#str}}feedbackvars, qtype_algebrapro{{/str}}</summary>
+                <label class="visually-hidden" for="qap-prt-{{index}}-fv">{{#str}}feedbackvars, qtype_algebrapro{{/str}}</label>
+                <textarea class="form-control font-monospace mt-2" rows="2" id="qap-prt-{{index}}-fv" data-field="feedbackvars" spellcheck="false" placeholder="sd = diff(ans1, x)">{{feedbackvars}}</textarea>
+                <div class="small text-body-secondary">{{#str}}feedbackvars_desc, qtype_algebrapro{{/str}}</div>
+            </details>
+            {{#nodes}}
+            <div class="card mb-3 qap-node" data-node="{{index}}">
+                <div class="card-header d-flex flex-wrap align-items-center gap-2 py-2 qap-node-header">
+                    <span class="fw-semibold">{{#str}}nodetitle, qtype_algebrapro, {{id}}{{/str}}</span>
+                    <label class="visually-hidden" for="qap-n-{{uid}}-desc">{{#str}}nodedescription, qtype_algebrapro{{/str}}</label>
+                    <input type="text" class="form-control form-control-sm me-auto qap-desc" id="qap-n-{{uid}}-desc" data-field="description" value="{{description}}" placeholder="{{#str}}nodedescription, qtype_algebrapro{{/str}}">
+                    {{#canremove}}
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-action="remove-node" aria-label="{{#str}}removenode, qtype_algebrapro, {{id}}{{/str}}"><i class="fa fa-trash" aria-hidden="true"></i></button>
+                    {{/canremove}}
+                </div>
+                <div class="card-body">
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-12">
+                            <label class="form-label small mb-1" for="qap-n-{{uid}}-test">{{#str}}answertest, qtype_algebrapro{{/str}}</label>
+                            <select class="form-select" id="qap-n-{{uid}}-test" data-field="test">
+                                {{#tests}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/tests}}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small mb-1" for="qap-n-{{uid}}-sans">{{#str}}sans, qtype_algebrapro{{/str}}</label>
+                            <input type="text" class="form-control font-monospace" id="qap-n-{{uid}}-sans" data-field="sans" value="{{sans}}" spellcheck="false">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small mb-1" for="qap-n-{{uid}}-tans">{{#str}}tans, qtype_algebrapro{{/str}}</label>
+                            <input type="text" class="form-control font-monospace" id="qap-n-{{uid}}-tans" data-field="tans" value="{{tans}}" spellcheck="false">
+                        </div>
+                        <div class="col-md-3 qap-node-options{{^showoptions}} d-none{{/showoptions}}">
+                            <label class="form-label small mb-1" for="qap-n-{{uid}}-opt">{{#str}}testoptions, qtype_algebrapro{{/str}}</label>
+                            <input type="text" class="form-control font-monospace" id="qap-n-{{uid}}-opt" data-field="options" value="{{options}}" spellcheck="false">
+                        </div>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input type="checkbox" class="form-check-input" id="qap-n-{{uid}}-quiet" data-field="quiet"{{#quiet}} checked{{/quiet}}>
+                        <label class="form-check-label small" for="qap-n-{{uid}}-quiet">{{#str}}quiet, qtype_algebrapro{{/str}}</label>
+                    </div>
+                    <div class="row g-2">
+                        {{#branches}}
+                        <div class="col-lg-6">
+                            <fieldset class="p-2 h-100 qap-branch {{#istrue}}qap-branch-true{{/istrue}}{{^istrue}}qap-branch-false{{/istrue}}" data-branch="{{key}}">
+                                <legend class="float-none w-auto px-1 fs-6 mb-1 fw-semibold">{{label}}</legend>
+                                <div class="row g-2">
+                                    <div class="col-4">
+                                        <label class="form-label small mb-1" for="qap-n-{{uid}}-{{key}}-mode">{{#str}}scoremode, qtype_algebrapro{{/str}}</label>
+                                        <select class="form-select form-select-sm" id="qap-n-{{uid}}-{{key}}-mode" data-field="mode">
+                                            {{#modes}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/modes}}
+                                        </select>
+                                    </div>
+                                    <div class="col-4">
+                                        <label class="form-label small mb-1" for="qap-n-{{uid}}-{{key}}-score">{{#str}}score, qtype_algebrapro{{/str}}</label>
+                                        <input type="number" class="form-control form-control-sm" min="0" max="1" step="0.05" id="qap-n-{{uid}}-{{key}}-score" data-field="score" value="{{score}}">
+                                    </div>
+                                    <div class="col-4">
+                                        <label class="form-label small mb-1" for="qap-n-{{uid}}-{{key}}-next">{{#str}}nextnode, qtype_algebrapro{{/str}}</label>
+                                        <select class="form-select form-select-sm" id="qap-n-{{uid}}-{{key}}-next" data-field="next">
+                                            {{#nexts}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/nexts}}
+                                        </select>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label small mb-1" for="qap-n-{{uid}}-{{key}}-fb">{{#str}}feedback, qtype_algebrapro{{/str}}</label>
+                                        <textarea class="form-control form-control-sm" rows="2" id="qap-n-{{uid}}-{{key}}-fb" data-field="feedback">{{feedback}}</textarea>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label small mb-1" for="qap-n-{{uid}}-{{key}}-note">{{#str}}answernote, qtype_algebrapro{{/str}}</label>
+                                        <input type="text" class="form-control form-control-sm font-monospace" id="qap-n-{{uid}}-{{key}}-note" data-field="note" value="{{note}}">
+                                    </div>
+                                </div>
+                            </fieldset>
+                        </div>
+                        {{/branches}}
+                    </div>
+                </div>
+            </div>
+            {{/nodes}}
+            <button type="button" class="btn btn-outline-primary btn-sm" data-action="add-node"><i class="fa fa-plus" aria-hidden="true"></i> {{#str}}addnode, qtype_algebrapro{{/str}}</button>
+        </div>
+    </section>
+    {{/prts}}
+    <button type="button" class="btn btn-outline-primary" data-action="add-prt"><i class="fa fa-plus" aria-hidden="true"></i> {{#str}}addprt, qtype_algebrapro{{/str}}</button>
+    <button type="button" class="btn btn-link" data-action="toggle-json">{{#str}}showjson, qtype_algebrapro{{/str}}</button>
+</div>

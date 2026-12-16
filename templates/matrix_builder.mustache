@@ -1,0 +1,74 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_algebrapro/matrix_builder
+
+    Body of the visual matrix grid builder dialogue.
+    Copyright 2026 Fliega (https://github.com/Fliega), author Fliega.
+
+    Classes required for JS:
+    * qap-mb-rows, qap-mb-cols, qap-mb-preset, qap-mb-grid, qap-mb-math, qap-mb-raw, qap-mb-copy, qap-mb-check
+
+    Context variables required for this template:
+    * uid - unique id prefix
+    * rows - list of values 1 to 6 with a selected flag
+    * cols - list of values 1 to 6 with a selected flag
+
+    Example context (json):
+    {
+        "uid": "qapmb1",
+        "rows": [{"value": 1}, {"value": 2, "selected": true}, {"value": 3}],
+        "cols": [{"value": 1}, {"value": 2}, {"value": 3, "selected": true}]
+    }
+}}
+<div class="qap-matrix-builder">
+    <div class="d-flex flex-wrap align-items-center gap-3 p-2 rounded qap-mb-toolbar">
+        <label class="mb-0" for="{{uid}}-rows">{{#str}}rows, qtype_algebrapro{{/str}}</label>
+        <select class="form-select w-auto qap-mb-rows" id="{{uid}}-rows">
+            {{#rows}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{value}}</option>{{/rows}}
+        </select>
+        <label class="mb-0" for="{{uid}}-cols">{{#str}}columns, qtype_algebrapro{{/str}}</label>
+        <select class="form-select w-auto qap-mb-cols" id="{{uid}}-cols">
+            {{#cols}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{value}}</option>{{/cols}}
+        </select>
+        <span class="vr d-none d-md-inline-block"></span>
+        <span class="small">{{#str}}quickpresets, qtype_algebrapro{{/str}}</span>
+        <span class="d-flex flex-wrap gap-1" role="group" aria-label="{{#str}}quickpresets, qtype_algebrapro{{/str}}">
+            <button type="button" class="btn btn-sm btn-outline-secondary qap-mb-preset" data-rows="2" data-cols="2">2&times;2</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary qap-mb-preset" data-rows="3" data-cols="3">3&times;3</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary qap-mb-preset" data-rows="2" data-cols="3">2&times;3</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary qap-mb-preset" data-rows="3" data-cols="1">{{#str}}columnvector, qtype_algebrapro{{/str}}</button>
+        </span>
+    </div>
+    <div class="qap-mb-gridwrap my-3 d-flex justify-content-center">
+        <div class="qap-mb-grid" role="group" aria-label="{{#str}}matrixentries, qtype_algebrapro{{/str}}"></div>
+    </div>
+    <div class="p-2 rounded qap-mb-previewbox">
+        <div class="fw-semibold mb-2">{{#str}}matrixpreview, qtype_algebrapro{{/str}}</div>
+        <div class="row g-2 align-items-center">
+            <div class="col-md-6 text-center qap-mb-math" aria-live="polite"></div>
+            <div class="col-md-6">
+                <label class="small text-body-secondary mb-1" for="{{uid}}-raw">{{#str}}rawsyntax, qtype_algebrapro{{/str}}</label>
+                <div class="input-group">
+                    <input type="text" class="form-control font-monospace qap-mb-raw" id="{{uid}}-raw" readonly>
+                    <button type="button" class="btn btn-outline-secondary qap-mb-copy" title="{{#str}}copy, qtype_algebrapro{{/str}}" aria-label="{{#str}}copy, qtype_algebrapro{{/str}}"><i class="fa fa-copy" aria-hidden="true"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="qap-mb-check small mt-2" aria-live="polite"></div>
+</div>

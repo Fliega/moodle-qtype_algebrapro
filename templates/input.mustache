@@ -1,0 +1,96 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_algebrapro/input
+
+    Answer box of an AlgebraPro input, with the optional math keypad.
+    Copyright 2026 Fliega (https://github.com/Fliega), author Fliega.
+
+    Classes required for JS:
+    * qap-field, qap-keypad, qap-keypad-toggle
+
+    Data attributes required for JS:
+    * data-qap-input, data-type, data-decimalcomma, data-variables, data-insert
+
+    Context variables required for this template:
+    * id - HTML id of the input
+    * name - field name
+    * value - current text
+    * size - box size
+    * type - algebraic, numeric, matrix or units
+    * readonly - review mode
+    * label - accessible label
+    * validationid - id of the validation area
+    * invalid - the last answer could not be understood
+    * placeholder - optional syntax hint
+    * keypad - show the keypad
+    * matrix - offer the matrix builder
+    * decimalcomma - decimal commas accepted
+    * variables - comma-separated variable names
+    * feedbackimage - HTML of the correctness icon
+    * feedbackclass - correctness class
+
+    Example context (json):
+    {
+        "id": "q12_1_ans1",
+        "name": "q12:1_ans1",
+        "value": "6x - 1",
+        "size": 20,
+        "type": "algebraic",
+        "readonly": false,
+        "label": "Answer ans1",
+        "validationid": "q12_1_ans1_validation",
+        "invalid": false,
+        "placeholder": null,
+        "keypad": true,
+        "matrix": true,
+        "decimalcomma": true,
+        "variables": "x",
+        "feedbackimage": "",
+        "feedbackclass": ""
+    }
+}}
+<span class="qap-input d-inline-flex align-items-center flex-wrap gap-2" data-qap-input="{{id}}" data-type="{{type}}" data-decimalcomma="{{#decimalcomma}}1{{/decimalcomma}}{{^decimalcomma}}0{{/decimalcomma}}" data-variables="{{variables}}">
+    <label class="visually-hidden" for="{{id}}">{{label}}</label>
+    <input type="text" class="form-control d-inline-block w-auto qap-field {{feedbackclass}}{{#invalid}} is-invalid{{/invalid}}" id="{{id}}" name="{{name}}" value="{{value}}" size="{{size}}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="{{validationid}}"{{#readonly}} readonly{{/readonly}}{{#placeholder}} placeholder="{{.}}"{{/placeholder}}{{#invalid}} aria-invalid="true"{{/invalid}}>
+    {{{feedbackimage}}}
+    {{#keypad}}
+    <button type="button" class="btn btn-sm btn-outline-secondary qap-keypad-toggle" aria-expanded="false" aria-controls="{{id}}_keypad">
+        <span aria-hidden="true">+</span> {{#str}}mathkeypad, qtype_algebrapro{{/str}}
+    </button>
+    {{/keypad}}
+</span>
+{{#keypad}}
+<span class="qap-keypad d-none mt-2 p-2 border rounded" id="{{id}}_keypad" role="toolbar" aria-label="{{#str}}mathkeypad, qtype_algebrapro{{/str}}" data-qap-keypad-for="{{id}}">
+    <span class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-light border qap-key" data-insert="(|)/()" title="{{#str}}key_fraction, qtype_algebrapro{{/str}}" aria-label="{{#str}}key_fraction, qtype_algebrapro{{/str}}"><span class="qap-key-frac" aria-hidden="true"><span>&#9633;</span><span>&#9633;</span></span></button>
+        <button type="button" class="btn btn-light border qap-key" data-insert="sqrt(|)" title="{{#str}}key_sqrt, qtype_algebrapro{{/str}}" aria-label="{{#str}}key_sqrt, qtype_algebrapro{{/str}}"><span aria-hidden="true">&#8730;&#9633;</span></button>
+        <button type="button" class="btn btn-light border qap-key" data-insert="^(|)" title="{{#str}}key_power, qtype_algebrapro{{/str}}" aria-label="{{#str}}key_power, qtype_algebrapro{{/str}}"><span aria-hidden="true"><i>x</i><sup>&#9633;</sup></span></button>
+        <button type="button" class="btn btn-light border qap-key" data-insert="pi|" title="{{#str}}key_pi, qtype_algebrapro{{/str}}" aria-label="{{#str}}key_pi, qtype_algebrapro{{/str}}"><span aria-hidden="true">&#960;</span></button>
+        <button type="button" class="btn btn-light border qap-key" data-insert="inf|" title="{{#str}}key_inf, qtype_algebrapro{{/str}}" aria-label="{{#str}}key_inf, qtype_algebrapro{{/str}}"><span aria-hidden="true">&#8734;</span></button>
+        <button type="button" class="btn btn-light border qap-key" data-insert="sin(|)" aria-label="sin">sin</button>
+        <button type="button" class="btn btn-light border qap-key" data-insert="cos(|)" aria-label="cos">cos</button>
+        <button type="button" class="btn btn-light border qap-key" data-insert="tan(|)" aria-label="tan">tan</button>
+        <button type="button" class="btn btn-light border qap-key" data-insert="ln(|)" aria-label="ln">ln</button>
+        <button type="button" class="btn btn-light border qap-key" data-insert="e^(|)" title="{{#str}}key_exp, qtype_algebrapro{{/str}}" aria-label="{{#str}}key_exp, qtype_algebrapro{{/str}}"><span aria-hidden="true"><i>e</i><sup>&#9633;</sup></span></button>
+        {{#matrix}}
+        <button type="button" class="btn btn-light border qap-key qap-matrix-open" title="{{#str}}insertmatrix, qtype_algebrapro{{/str}}" aria-label="{{#str}}insertmatrix, qtype_algebrapro{{/str}}" aria-haspopup="dialog"><span class="qap-key-grid" aria-hidden="true"><span></span><span></span><span></span><span></span></span></button>
+        {{/matrix}}
+    </span>
+    <span class="d-block small text-body-secondary mt-1">{{#str}}keypadcaption, qtype_algebrapro{{/str}}</span>
+</span>
+{{/keypad}}

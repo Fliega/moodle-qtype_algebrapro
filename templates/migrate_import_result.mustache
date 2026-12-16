@@ -1,0 +1,61 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_algebrapro/migrate_import_result
+
+    Result of a STACK XML import.
+    Copyright 2026 Fliega (https://github.com/Fliega), author Fliega.
+
+    Context variables required for this template:
+    * count, skipped, items, hasitems, backurl, bankurl
+
+    Example context (json):
+    {
+        "count": 1, "skipped": 2, "hasitems": true, "backurl": "#", "bankurl": "#",
+        "items": [{"name": "Lineare Gleichungssysteme", "ready": false, "review": true, "manual": false,
+            "issues": [{"text": "assume_pos was dropped."}]}]
+    }
+}}
+<div class="qap-surface qap-import-result">
+    <div class="alert {{#hasitems}}alert-success{{/hasitems}}{{^hasitems}}alert-warning{{/hasitems}}" role="status">
+        {{#str}}importdone, qtype_algebrapro, {"count": {{count}}, "skipped": {{skipped}}}{{/str}}
+    </div>
+    {{#hasitems}}
+    <div class="table-responsive qap-tablewrap rounded border mb-3">
+        <table class="table align-middle mb-0 qap-table">
+            <thead><tr><th scope="col">{{#str}}questionname, qtype_algebrapro{{/str}}</th><th scope="col">{{#str}}compatibility, qtype_algebrapro{{/str}}</th></tr></thead>
+            <tbody>
+            {{#items}}
+                <tr>
+                    <td class="fw-semibold">{{name}}</td>
+                    <td>
+                        {{#ready}}<span class="qap-compat qap-compat-ready">{{#pix}}i/checked, core{{/pix}}{{#str}}status_ready, qtype_algebrapro{{/str}}</span>{{/ready}}
+                        {{#review}}<span class="qap-compat qap-compat-review">{{#pix}}i/warning, core{{/pix}}{{#str}}status_review, qtype_algebrapro{{/str}}</span>{{/review}}
+                        {{#manual}}<span class="qap-compat qap-compat-manual">{{#pix}}i/invalid, core{{/pix}}{{#str}}status_manual, qtype_algebrapro{{/str}}</span>{{/manual}}
+                        <ul class="small text-body-secondary mb-0 mt-1">{{#issues}}<li>{{text}}</li>{{/issues}}</ul>
+                    </td>
+                </tr>
+            {{/items}}
+            </tbody>
+        </table>
+    </div>
+    {{/hasitems}}
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary" href="{{bankurl}}">{{#str}}openbank, qtype_algebrapro{{/str}}</a>
+        <a class="btn btn-outline-secondary" href="{{backurl}}">{{#str}}backtolist, qtype_algebrapro{{/str}}</a>
+    </div>
+</div>

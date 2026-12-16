@@ -1,0 +1,56 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_algebrapro/validation
+
+    How the last answer was understood (typeset), or what is wrong with it. With live preview on,
+    the JavaScript updates this area while the student types.
+    Copyright 2026 Fliega (https://github.com/Fliega), author Fliega.
+
+    Context variables required for this template:
+    * id - HTML id
+    * inputid - id of the input
+    * valid, invalid, blank - state of the last answer
+    * mathhtml - filtered HTML of the typeset answer
+    * plain - the answer in plain syntax
+    * error - problem with the answer
+    * live - live preview enabled
+
+    Example context (json):
+    {
+        "id": "q12_1_ans1_validation",
+        "inputid": "q12_1_ans1",
+        "valid": true,
+        "invalid": false,
+        "blank": false,
+        "mathhtml": "\\( 6 x - 1 \\)",
+        "plain": "6*x-1",
+        "error": "",
+        "live": true
+    }
+}}
+<span class="qap-validation d-block mt-2{{#blank}} d-none{{/blank}}" id="{{id}}" data-qap-validation="{{inputid}}"{{#live}} data-live="1"{{/live}} aria-live="polite">
+    <span class="qap-status d-flex align-items-center gap-2 mb-1">
+        <span class="qap-label small fw-semibold text-body-secondary">{{#str}}livepreviewlabel, qtype_algebrapro{{/str}}</span>
+        <span class="qap-ok badge text-bg-success{{^valid}} d-none{{/valid}}"><span aria-hidden="true">&#10003;</span> {{#str}}validsyntax, qtype_algebrapro{{/str}}</span>
+    </span>
+    <span class="qap-preview d-block rounded p-2{{^valid}} d-none{{/valid}}">
+        <span class="qap-math d-block text-center fs-5">{{{mathhtml}}}</span>
+        <span class="qap-plain d-block small text-body-secondary text-center"><code>{{plain}}</code></span>
+    </span>
+    <span class="qap-error d-block text-danger small{{^invalid}} d-none{{/invalid}}" role="status"><span aria-hidden="true">&#9888;</span> <span class="qap-error-text">{{error}}</span></span>
+</span>

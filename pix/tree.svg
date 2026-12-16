@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Response tree icon. Copyright 2026 Fliega (https://github.com/Fliega), author Fliega. GPL v3 or later. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" preserveAspectRatio="xMinYMid meet">
+  <g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+    <rect x="5.5" y="1.5" width="5" height="3.5" rx="1"/>
+    <rect x="1.5" y="11" width="5" height="3.5" rx="1"/>
+    <rect x="9.5" y="11" width="5" height="3.5" rx="1"/>
+    <path d="M8 5v3M4 11V8h8v3"/>
+  </g>
+</svg>

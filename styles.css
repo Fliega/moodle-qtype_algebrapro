@@ -1,0 +1,451 @@
+/**
+ * Styles for the AlgebraPro question type.
+ *
+ * Everything is scoped to the plugin's own .qap-* elements, so nothing here touches core
+ * or other plugins. Colours come from Bootstrap 5.3 variables, so the active theme and
+ * dark mode are followed.
+ *
+ * Copyright 2026 Fliega (https://github.com/Fliega), author Fliega.
+ * License GNU GPL v3 or later. Use at your own risk.
+ */
+
+.qap-input,
+.qap-validation,
+.qap-keypad,
+.qap-surface,
+.qap-prt-builder,
+.qap-simulator,
+.qap-stress,
+.qap-matrix-builder {
+    --qap-radius: 0.5rem;
+    --qap-accent: #5b4fc4;
+    --qap-accent-bg: rgba(91, 79, 196, 0.08);
+    --qap-accent-border: rgba(91, 79, 196, 0.28);
+    --qap-preview-bg: var(--bs-primary-bg-subtle);
+    --qap-preview-border: var(--bs-primary-border-subtle);
+    --qap-soft-bg: var(--bs-tertiary-bg);
+}
+
+/* Student answer box. */
+.qap-input .qap-field {
+    font-family: var(--bs-font-monospace);
+    min-width: 8rem;
+    max-width: 100%;
+}
+
+.qap-input .qap-keypad-toggle[aria-expanded="true"],
+.qap-input .qap-keypad-toggle[aria-expanded="true"]:hover {
+    color: var(--bs-emphasis-color);
+    background-color: var(--bs-secondary-bg);
+    border-color: var(--bs-secondary-color);
+}
+
+.qap-keypad {
+    display: block;
+    max-width: 40rem;
+    background-color: var(--qap-soft-bg);
+    border-radius: var(--qap-radius);
+}
+
+.qap-keypad .qap-key {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    font-family: "Latin Modern Math", "Cambria Math", "STIX Two Math", serif;
+    font-size: 1.1rem;
+    line-height: 1;
+    background-color: var(--bs-body-bg);
+}
+
+.qap-keypad .qap-key:focus-visible {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
+}
+
+.qap-key-frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 0.7rem;
+    line-height: 0.95;
+}
+
+.qap-key-frac span:first-child {
+    border-bottom: 1px solid currentColor;
+    padding-bottom: 1px;
+}
+
+.qap-key-grid {
+    display: inline-grid;
+    grid-template-columns: repeat(2, 0.55rem);
+    gap: 2px;
+}
+
+.qap-key-grid span {
+    width: 0.55rem;
+    height: 0.55rem;
+    border: 1.5px solid currentColor;
+    border-radius: 2px;
+}
+
+/* Live preview and validation. */
+.qap-validation {
+    max-width: 40rem;
+}
+
+.qap-validation .qap-preview {
+    background-color: var(--qap-preview-bg);
+    border: 1px solid var(--qap-preview-border);
+    border-radius: var(--qap-radius);
+    min-height: 3.25rem;
+}
+
+.qap-validation .qap-math {
+    overflow-x: auto;
+}
+
+.qap-validation .qap-label {
+    background-color: var(--qap-preview-bg);
+    border-radius: 1rem;
+    padding: 0.1rem 0.6rem;
+}
+
+.qap-validation .qap-error {
+    margin-top: 0.25rem;
+}
+
+/* Feedback of one response tree. */
+.qap-prtfeedback {
+    border-radius: var(--qap-radius);
+    max-width: 48rem;
+}
+
+.qap-correct code {
+    color: inherit;
+}
+
+/* Shared surfaces: cards, chips and status pills used on the editing form and admin pages. */
+.qap-surface .qap-pagehead-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    flex: 0 0 3rem;
+    border-radius: var(--qap-radius);
+    background-color: var(--qap-accent-bg);
+}
+
+.qap-surface .qap-pagehead-icon .icon {
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: 0;
+    font-size: 1.5rem;
+}
+
+.qap-surface .qap-filterbar,
+.qap-surface .qap-actionbar {
+    background-color: var(--qap-soft-bg);
+}
+
+.qap-surface .qap-actionbar {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    box-shadow: 0 -0.25rem 0.75rem rgba(0, 0, 0, 0.04);
+}
+
+.qap-surface .qap-tablewrap {
+    overflow: hidden;
+}
+
+.qap-surface .qap-table thead th {
+    background-color: var(--qap-soft-bg);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.qap-surface .qap-table .qap-col-check {
+    width: 2.75rem;
+}
+
+.qap-surface .qap-table tbody tr.qap-selected > * {
+    background-color: var(--bs-primary-bg-subtle);
+}
+
+.qap-feature {
+    display: inline-block;
+    padding: 0.15rem 0.55rem;
+    margin: 0.1rem 0;
+    border-radius: 1rem;
+    font-size: 0.8125rem;
+    background-color: var(--bs-secondary-bg);
+    border: 1px solid var(--bs-border-color);
+    white-space: nowrap;
+}
+
+.qap-chip,
+.qap-compat {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 1rem;
+    font-size: 0.875rem;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+
+.qap-chip .icon,
+.qap-compat .icon {
+    margin: 0;
+    font-size: 0.85em;
+    width: 1em;
+    height: 1em;
+}
+
+.qap-chip-ready,
+.qap-compat-ready {
+    background-color: var(--bs-success-bg-subtle);
+    border-color: var(--bs-success-border-subtle);
+    color: var(--bs-success-text-emphasis);
+}
+
+.qap-chip-review,
+.qap-compat-review {
+    background-color: var(--bs-warning-bg-subtle);
+    border-color: var(--bs-warning-border-subtle);
+    color: var(--bs-warning-text-emphasis);
+}
+
+.qap-chip-manual,
+.qap-compat-manual {
+    background-color: var(--bs-danger-bg-subtle);
+    border-color: var(--bs-danger-border-subtle);
+    color: var(--bs-danger-text-emphasis);
+}
+
+.qap-surface .qap-note {
+    max-width: 22rem;
+}
+
+.qap-surface .qap-empty {
+    background-color: var(--qap-soft-bg);
+}
+
+.qap-card {
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--qap-radius);
+    background-color: var(--bs-body-bg);
+    overflow: hidden;
+}
+
+.qap-card .qap-card-head {
+    margin: 0;
+    padding: 0.6rem 1rem;
+    font-size: 1rem;
+    font-weight: 600;
+    background-color: var(--qap-accent-bg);
+    border-bottom: 1px solid var(--qap-accent-border);
+    color: var(--qap-accent);
+}
+
+.qap-card .qap-card-body {
+    padding: 1rem;
+}
+
+.qap-card ul.qap-card-body {
+    padding-left: 2rem;
+}
+
+.qap-surface .qap-quote {
+    padding: 0.5rem 0.75rem;
+    border-left: 3px solid var(--qap-accent-border);
+    background-color: var(--qap-soft-bg);
+    border-radius: 0 var(--qap-radius) var(--qap-radius) 0;
+}
+
+.qap-code-block {
+    padding: 0.5rem 0.75rem;
+    background-color: var(--qap-soft-bg);
+    border-radius: var(--qap-radius);
+    font-size: 0.8125rem;
+    white-space: pre-wrap;
+}
+
+.qap-prt-mini {
+    border: 1px solid var(--qap-accent-border);
+    border-radius: var(--qap-radius);
+    overflow: hidden;
+}
+
+.qap-prt-mini .qap-prt-mini-head {
+    padding: 0.35rem 0.75rem;
+    background-color: var(--qap-accent-bg);
+    color: var(--qap-accent);
+    font-weight: 600;
+}
+
+.qap-prt-mini ol {
+    padding-top: 0.4rem;
+    padding-bottom: 0.4rem;
+}
+
+/* Stress test: the green result box from the authoring view. */
+.qap-stress-box {
+    background-color: var(--bs-success-bg-subtle);
+    border: 1px solid var(--bs-success-border-subtle);
+    border-radius: var(--qap-radius);
+}
+
+.qap-stress-box.qap-stress-fail {
+    background-color: var(--bs-warning-bg-subtle);
+    border-color: var(--bs-warning-border-subtle);
+}
+
+.qap-stress-failures li {
+    padding: 0.2rem 0;
+    border-bottom: 1px dashed var(--bs-border-color);
+}
+
+/* Variant preview on the editing form. */
+.qap-simulator .qap-sim-text {
+    background-color: var(--bs-body-bg);
+}
+
+.qap-simulator .card {
+    border-radius: var(--qap-radius);
+}
+
+/* Code-like fields on the editing form. Moodle's form renderer drops custom classes, so match by field name. */
+form:has(.qap-authoring-config) :is(textarea[name="randomvars"], textarea[name="prts"], input[name^="inputmodel["]) {
+    font-family: var(--bs-font-monospace);
+    font-size: 0.875rem;
+}
+
+/* Response tree builder: cards with the purple header from the authoring view. */
+.qap-prt-builder .qap-prt {
+    border-color: var(--qap-accent-border);
+    border-radius: var(--qap-radius);
+}
+
+.qap-prt-builder .qap-prt-header {
+    background-color: var(--qap-accent-bg);
+    border-bottom-color: var(--qap-accent-border);
+    color: var(--qap-accent);
+}
+
+.qap-prt-builder .qap-prt-header h4 {
+    color: inherit;
+}
+
+.qap-prt-builder .qap-node {
+    border-radius: var(--qap-radius);
+}
+
+.qap-prt-builder .qap-node-header {
+    background-color: var(--qap-soft-bg);
+}
+
+.qap-prt-builder .qap-desc {
+    flex: 1 1 12rem;
+    min-width: 8rem;
+}
+
+.qap-prt-builder input.qap-narrow {
+    width: 5.5rem;
+    max-width: 5.5rem;
+}
+
+.qap-prt-builder .qap-branch {
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--qap-radius);
+}
+
+.qap-prt-builder .qap-branch-true {
+    border-left: 4px solid var(--bs-success);
+}
+
+.qap-prt-builder .qap-branch-false {
+    border-left: 4px solid var(--bs-danger);
+}
+
+.qap-prt-builder .qap-node.qap-node-highlight {
+    box-shadow: 0 0 0 0.2rem var(--qap-accent-border);
+    transition: box-shadow 0.3s ease;
+}
+
+.qap-prt-builder details > summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+/* Matrix grid builder dialogue. */
+.qap-matrix-builder .qap-mb-toolbar,
+.qap-matrix-builder .qap-mb-previewbox {
+    background-color: var(--qap-soft-bg);
+    border-radius: var(--qap-radius);
+}
+
+.qap-matrix-builder .qap-mb-preset[aria-pressed="true"] {
+    background-color: var(--bs-primary-bg-subtle);
+    border-color: var(--bs-primary-border-subtle);
+    color: var(--bs-primary-text-emphasis);
+}
+
+.qap-matrix-builder .qap-mb-gridwrap {
+    overflow-x: auto;
+}
+
+.qap-matrix-builder .qap-mb-grid {
+    position: relative;
+    display: grid;
+    gap: 0.5rem 0.75rem;
+    padding: 0.5rem 1.25rem;
+}
+
+.qap-matrix-builder .qap-mb-grid::before,
+.qap-matrix-builder .qap-mb-grid::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0.6rem;
+    border: 3px solid var(--bs-emphasis-color);
+}
+
+.qap-matrix-builder .qap-mb-grid::before {
+    left: 0;
+    border-right: 0;
+}
+
+.qap-matrix-builder .qap-mb-grid::after {
+    right: 0;
+    border-left: 0;
+}
+
+.qap-matrix-builder .qap-mb-cell {
+    width: 7.5rem;
+    font-family: var(--bs-font-monospace);
+}
+
+.qap-matrix-builder .qap-mb-math {
+    min-height: 3rem;
+    overflow-x: auto;
+}
+
+@media (max-width: 575.98px) {
+    .qap-matrix-builder .qap-mb-cell {
+        width: 5rem;
+    }
+
+    .qap-surface .qap-actionbar {
+        position: static;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .qap-prt-builder .qap-node.qap-node-highlight {
+        transition: none;
+    }
+}
