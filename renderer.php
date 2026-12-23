@@ -41,6 +41,19 @@ use qtype_algebrapro\local\definition;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class qtype_algebrapro_renderer extends qtype_with_combined_feedback_renderer {
+    /** @var question_display_options|null Display options while the feedback of a question is rendered. */
+    protected ?question_display_options $feedbackoptions = null;
+
+    #[\Override]
+    public function feedback(question_attempt $qa, question_display_options $options) {
+        $this->feedbackoptions = $options;
+        try {
+            return parent::feedback($qa, $options);
+        } finally {
+            $this->feedbackoptions = null;
+        }
+    }
+
     #[\Override]
     public function formulation_and_controls(question_attempt $qa, question_display_options $options) {
         /** @var qtype_algebrapro_question $question */
@@ -61,19 +74,19 @@ class qtype_algebrapro_renderer extends qtype_with_combined_feedback_renderer {
             $results = $question->evaluate_prts($response);
         }
         $inputnames = array_column($question->inputs, 'name');
+        $replacements = [];
         foreach ($question->inputs as $input) {
             $raw = trim((string)($response[$input['name']] ?? ''));
             $validation = $question->validate_input($input, $raw);
             $inputhtml = $this->input_field($qa, $input, $raw, $validation, $options, $results, $inputnames);
             $validationhtml = $this->validation_area($qa, $input, $validation, $options);
-            $placeholder = '[[input:' . $input['name'] . ']]';
             $validationplaceholder = '[[validation:' . $input['name'] . ']]';
             if (str_contains($text, $validationplaceholder)) {
-                $text = str_replace($validationplaceholder, $validationhtml, $text);
+                $replacements[$validationplaceholder] = $validationhtml;
             } else {
                 $inputhtml .= $validationhtml;
             }
-            $text = str_replace($placeholder, $inputhtml, $text);
+            $replacements['[[input:' . $input['name'] . ']]'] = $inputhtml;
         }
         foreach ($question->prts as $prt) {
             $placeholder = '[[feedback:' . $prt['name'] . ']]';
@@ -84,10 +97,15 @@ class qtype_algebrapro_renderer extends qtype_with_combined_feedback_renderer {
             if ($options->feedback && isset($results[$prt['name']])) {
                 $html = $this->prt_feedback($qa, $results[$prt['name']], $options);
             }
-            $text = str_replace($placeholder, $html, $text);
+            $replacements[$placeholder] = $html;
         }
-        // Remove placeholders of inputs that no longer exist, so authors' typos do not show.
-        $text = preg_replace('/\[\[(?:input|validation|feedback):[A-Za-z0-9_]+\]\]/', '', $text);
+        // All placeholders are replaced in one pass, so that one typed into an answer stays plain text.
+        // Placeholders of inputs that no longer exist are removed, so authors' typos do not show.
+        $text = preg_replace_callback(
+            '/\[\[(?:input|validation|feedback):[A-Za-z0-9_]+\]\]/',
+            fn(array $m) => $replacements[$m[0]] ?? '',
+            $text
+        );
         $out .= html_writer::div($text, 'qtext');
 
         if ($qa->get_state() == question_state::$invalid) {
@@ -224,9 +242,9 @@ class qtype_algebrapro_renderer extends qtype_with_combined_feedback_renderer {
         $question = $qa->get_question();
         $context = [
             'feedback' => $question->format_prt_feedback($result, $qa),
-            'correct' => $result->score >= 0.999999,
-            'partial' => $result->score > 0 && $result->score < 0.999999,
-            'incorrect' => $result->score <= 0,
+            'correct' => $options->correctness && $result->score >= 0.999999,
+            'partial' => $options->correctness && $result->score > 0 && $result->score < 0.999999,
+            'incorrect' => $options->correctness && $result->score <= 0,
             'image' => $options->correctness ? $this->feedback_image($result->score) : '',
             'score' => $options->marks >= question_display_options::MARK_AND_MAX
                 ? format_float($result->score * 100, 0) . '%' : null,
@@ -244,7 +262,13 @@ class qtype_algebrapro_renderer extends qtype_with_combined_feedback_renderer {
         $out = '';
         if ($question->is_gradable_response($response)) {
             $results = $question->evaluate_prts($response);
-            $options = new question_display_options();
+            $options = $this->feedbackoptions;
+            if ($options === null) {
+                // Without the options of the page, show the texts only.
+                $options = new question_display_options();
+                $options->hide_all_feedback();
+                $options->marks = question_display_options::HIDDEN;
+            }
             foreach ($question->prts as $prt) {
                 if (str_contains((string)$question->questiontext, '[[feedback:' . $prt['name'] . ']]')) {
                     continue;

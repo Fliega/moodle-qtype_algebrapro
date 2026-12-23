@@ -83,7 +83,12 @@ final class castext {
             if ($value === null) {
                 return $m[0];
             }
-            $value = simplifier::simplify($value);
+            try {
+                $value = simplifier::simplify($value);
+            } catch (cas_exception $e) {
+                // Too much work: the value is shown as it was entered.
+                $value = $env->get($m[1]);
+            }
             if (!$inmath) {
                 return htmlspecialchars(printer::plain($value), ENT_NOQUOTES);
             }

@@ -79,7 +79,10 @@ final class answer_tests {
         float $tolerance
     ): answer_test_result {
         try {
-            return self::dispatch($test, $sans, $tans, trim($options), $sansraw, $tansraw, $env, $tolerance);
+            return budget::run(
+                fn() => self::dispatch($test, $sans, $tans, trim($options), $sansraw, $tansraw, $env, $tolerance),
+                budget::TESTWORK
+            );
         } catch (cas_exception $e) {
             return new answer_test_result(false, 'AT' . $test . '_error_' . $e->errorcode, null, null, true, $e->get_text());
         } catch (\Throwable $e) {
@@ -281,7 +284,10 @@ final class answer_tests {
             return self::result(true, 'Diff');
         }
         $x = self::variable($options, $env, $sans, $tans);
-        if ($sans->depends_on($x) && equivalence::equivalent(differentiator::diff($sans, $x, 2), $tans, $tolerance)) {
+        $isintegral = $sans->depends_on($x) && budget::attempt(
+            fn() => equivalence::equivalent(differentiator::diff($sans, $x, 2), $tans, $tolerance)
+        );
+        if ($isintegral) {
             return new answer_test_result(false, 'ATDiff_int', 'diffint');
         }
         if (equivalence::equivalent($sans, node::neg($tans), $tolerance)) {
@@ -311,13 +317,24 @@ final class answer_tests {
         float $tolerance
     ): answer_test_result {
         $x = self::variable($options, $env, $sans, $tans);
-        $ds = differentiator::diff($sans, $x);
-        $dt = differentiator::diff($tans, $x);
-        if (equivalence::equivalent($ds, $dt, $tolerance)) {
+        // The model answer itself stays correct, also when its derivative is too much work.
+        $same = $sans->signature() === $tans->signature()
+            || budget::attempt(fn() => equivalence::equivalent($sans, $tans, $tolerance));
+        try {
+            $ds = differentiator::diff($sans, $x);
+            $dt = differentiator::diff($tans, $x);
+            $correct = equivalence::equivalent($ds, $dt, $tolerance);
+        } catch (cas_exception $e) {
+            if (!$same || $e->errorcode !== 'toolarge') {
+                throw $e;
+            }
+            $correct = true;
+        }
+        if ($correct) {
             $constants = array_diff($sans->symbols(), $tans->symbols(), array_keys(functions::CONSTANTS), [$x]);
             return new answer_test_result(true, $constants ? 'ATInt_true' : 'ATInt_true_noconst');
         }
-        if (equivalence::equivalent($sans, differentiator::diff($dt, $x), $tolerance)) {
+        if (budget::attempt(fn() => equivalence::equivalent($sans, differentiator::diff($dt, $x), $tolerance))) {
             return new answer_test_result(false, 'ATInt_diff', 'intdiff');
         }
         return self::result(false, 'Int');

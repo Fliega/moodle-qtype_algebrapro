@@ -524,6 +524,10 @@ class definition {
         if (isset($path[$id])) {
             return [get_string('vd_loop', 'qtype_algebrapro', $a + ['node' => $id])];
         }
+        if (isset($reached[$id])) {
+            // Everything behind this node was checked when another branch led to it.
+            return [];
+        }
         $reached[$id] = true;
         $path[$id] = true;
         $errors = [];

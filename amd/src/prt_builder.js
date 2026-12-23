@@ -24,6 +24,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/* eslint-disable no-nested-ternary */
+
 import Templates from 'core/templates';
 import {getString, getStrings} from 'core/str';
 import {add as addToast} from 'core/toast';
@@ -126,8 +128,8 @@ class Builder {
                 tans: String(node.tans ?? ''),
                 options: String(node.options ?? ''),
                 quiet: !!node.quiet,
-                true: branch(node.true, 1),
-                false: branch(node.false, 0),
+                "true": branch(node.true, 1),
+                "false": branch(node.false, 0),
             };
         });
         return {
@@ -358,8 +360,8 @@ class Builder {
      */
     newNode(id, sans) {
         return {id: id, description: '', test: 'AlgEquiv', sans: sans, tans: '', options: '', quiet: false,
-            true: {mode: '=', score: 1, feedback: '', next: -1, note: ''},
-            false: {mode: '=', score: 0, feedback: '', next: -1, note: ''}};
+            "true": {mode: '=', score: 1, feedback: '', next: -1, note: ''},
+            "false": {mode: '=', score: 0, feedback: '', next: -1, note: ''}};
     }
 
     /**

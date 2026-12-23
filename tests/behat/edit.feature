@@ -1,6 +1,6 @@
+# Copyright 2026 Fliega (https://github.com/Fliega), author Fliega.
 @qtype @qtype_algebrapro
 Feature: Create and edit AlgebraPro questions
-  # Copyright 2026 Fliega (https://github.com/Fliega), author Fliega.
   As a teacher
   In order to write randomised algebra questions
   I need to create them with a template, preview variants and run the stress test

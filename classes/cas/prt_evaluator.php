@@ -52,7 +52,7 @@ final class prt_evaluator {
         $result = new prt_result($prt['name']);
         if (trim($prt['feedbackvars'] ?? '') !== '') {
             try {
-                random_variables::evaluate($prt['feedbackvars'], $env, null, []);
+                budget::run(fn() => random_variables::evaluate($prt['feedbackvars'], $env, null, []));
             } catch (cas_exception $e) {
                 $result->error = $e->get_text();
                 $result->notes[] = $prt['name'] . '-feedbackvars-error';

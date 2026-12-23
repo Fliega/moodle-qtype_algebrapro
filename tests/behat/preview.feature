@@ -1,6 +1,6 @@
+# Copyright 2026 Fliega (https://github.com/Fliega), author Fliega.
 @qtype @qtype_algebrapro
 Feature: Preview an AlgebraPro question
-  # Copyright 2026 Fliega (https://github.com/Fliega), author Fliega.
   As a teacher
   In order to check my AlgebraPro questions
   I need to preview them and see the live formula preview

@@ -25,6 +25,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import Notification from 'core/notification';
 import {getString} from 'core/str';
 import {notifyFilterContentUpdated} from 'core_filters/events';
 import {parse} from 'qtype_algebrapro/mathparser';
@@ -153,7 +154,8 @@ const setupInput = (wrapper, root) => {
             }
             e.preventDefault();
             if (key.classList.contains('qap-matrix-open')) {
-                import('qtype_algebrapro/matrix_builder').then((builder) => builder.open(field, options, key));
+                import('qtype_algebrapro/matrix_builder').then((builder) => builder.open(field, options, key))
+                    .catch(Notification.exception);
                 return;
             }
             insertAtCursor(field, key.dataset.insert);

@@ -25,6 +25,7 @@
 import ModalSaveCancel from 'core/modal_save_cancel';
 import ModalEvents from 'core/modal_events';
 import Templates from 'core/templates';
+import Notification from 'core/notification';
 import {getString} from 'core/str';
 import {add as addToast} from 'core/toast';
 import {notifyFilterContentUpdated} from 'core_filters/events';
@@ -178,7 +179,7 @@ export const open = async(field, options, opener) => {
     body.querySelectorAll('.qap-mb-preset').forEach((button) => button.addEventListener('click', () => {
         rows = Number(button.dataset.rows);
         cols = Number(button.dataset.cols);
-        build().then(() => grid.querySelector('input')?.focus());
+        build().then(() => grid.querySelector('input')?.focus()).catch(Notification.exception);
     }));
     body.querySelector('.qap-mb-copy').addEventListener('click', async() => {
         try {

@@ -6,6 +6,17 @@ License: GNU GPL v3 or later.
 
 # Changes
 
+## 1.0.1 (2026-12-23)
+
+- Security: the work the built-in CAS spends on one answer is limited. Some short answers could keep the server
+  busy for a long time, or use up its memory, while they were differentiated, expanded or split into names. Such an
+  answer now ends the answer test with the note `toolarge` and gets no marks for that node. Answers of a usual length are
+  far below the limit, and their grades do not change.
+- Security: feedback of response trees outside the question text follows the review options of the activity. The
+  percentage, the icon and the coloured border no longer appear while marks or correctness are hidden.
+- A placeholder such as `[[input:ans2]]` typed into an answer box stays plain text.
+- Response trees with many shared branches are checked quickly when a question is saved.
+
 ## 1.0.0 (2026-12-15)
 
 First release, for Moodle 5.0 to 5.3.

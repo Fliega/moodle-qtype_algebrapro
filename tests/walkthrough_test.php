@@ -87,4 +87,35 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $this->render();
         $this->assertStringContainsString(get_string('correctansweris', 'qtype_algebrapro'), $this->currentoutput);
     }
+
+    public function test_hidden_marks_and_correctness_stay_hidden(): void {
+        $q = \test_question_maker::make_question('algebrapro', 'derivative');
+        $this->start_attempt_at_question($q, 'deferredfeedback', 1);
+        $this->process_submission(['ans1' => '6x']);
+        $this->quba->finish_all_questions();
+
+        $this->displayoptions->feedback = \question_display_options::VISIBLE;
+        $this->render();
+        $this->assertStringContainsString('50%', $this->currentoutput);
+        $this->assertStringContainsString('border-warning', $this->currentoutput);
+
+        $this->displayoptions->correctness = \question_display_options::HIDDEN;
+        $this->displayoptions->marks = \question_display_options::HIDDEN;
+        $this->render();
+        $this->assertStringContainsString('Check the derivative of the linear term.', $this->currentoutput);
+        $this->assertStringNotContainsString('50%', $this->currentoutput);
+        foreach (['border-success', 'border-warning', 'border-danger', 'grade_'] as $mark) {
+            $this->assertStringNotContainsString($mark, $this->currentoutput);
+        }
+    }
+
+    public function test_placeholder_in_an_answer_stays_text(): void {
+        $q = \test_question_maker::make_question('algebrapro', 'twoparts');
+        $this->start_attempt_at_question($q, 'deferredfeedback', 1);
+        $this->process_submission(['ans1' => '[[input:ans2]]', 'ans2' => '']);
+        $this->render();
+        $this->assertStringContainsString('value="[[input:ans2]]"', $this->currentoutput);
+        $name = $this->quba->get_field_prefix($this->slot) . 'ans2';
+        $this->assertSame(1, substr_count($this->currentoutput, 'name="' . $name . '"'));
+    }
 }

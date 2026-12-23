@@ -19,6 +19,7 @@ namespace qtype_algebrapro;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use qtype_algebrapro\cas\answer_tests;
+use qtype_algebrapro\cas\budget;
 use qtype_algebrapro\cas\cas_exception;
 use qtype_algebrapro\cas\castext;
 use qtype_algebrapro\cas\environment;
@@ -42,6 +43,7 @@ use qtype_algebrapro\cas\unit_engine;
 #[CoversClass(printer::class)]
 #[CoversClass(input_normalizer::class)]
 #[CoversClass(answer_tests::class)]
+#[CoversClass(budget::class)]
 #[CoversClass(random_variables::class)]
 #[CoversClass(castext::class)]
 #[CoversClass(unit_engine::class)]
@@ -313,6 +315,145 @@ final class cas_test extends \advanced_testcase {
         $prt['nodes'][0]['tans'] = 'a*x';
         $blank = prt_evaluator::evaluate($prt, $env, ['ans1' => ['node' => null, 'raw' => '']], 0.00001);
         $this->assertStringContainsString('answer box', $blank->error);
+    }
+
+    /**
+     * Answers that are short to type but very long to calculate.
+     *
+     * @return array
+     */
+    public static function expensive_answer_provider(): array {
+        $product = fn(int $n) => implode('*', array_map(fn($i) => '(x+' . $i . ')', range(1, $n)));
+        $nested = 'x^2-2+(' . str_repeat('(', 5) . 'x+1' . str_repeat(')^24', 5) . ')^0';
+        return [
+            'derivative of a long product' => ['Diff', $product(150), '2*x', 'ATDiff_false'],
+            'derivative of a longer product' => ['Diff', $product(400), '2*x', 'ATDiff_false'],
+            'integral with a long product' => ['Int', $product(400), 'x^2', 'ATInt_error_toolarge'],
+            'model answer of an integral that is a long product' => ['Int', $product(400), $product(400), 'ATInt_true_noconst'],
+            'the same product in another order' => ['Int', $product(150) . '*x', 'x*' . $product(150), 'ATInt_true_noconst'],
+            'nested powers' => ['FacForm', $nested, 'x^2-1', 'ATFacForm_error_toolarge'],
+        ];
+    }
+
+    /**
+     * The work for an answer is limited, and the test ends with a note instead of an endless calculation.
+     *
+     * @param string $test
+     * @param string $sans
+     * @param string $tans
+     * @param string $note
+     */
+    #[DataProvider('expensive_answer_provider')]
+    public function test_work_is_limited(string $test, string $sans, string $tans, string $note): void {
+        $result = answer_tests::run(
+            $test,
+            $this->student($sans),
+            parser::parse_author($tans),
+            'x',
+            $sans,
+            $tans,
+            new environment('x'),
+            1e-5
+        );
+        $this->assertSame($note, $result->note);
+        $this->assertFalse(budget::active());
+    }
+
+    /**
+     * Long answers of the kind that questions really ask for stay far below the limit.
+     *
+     * @return array
+     */
+    public static function long_answer_provider(): array {
+        $sum = implode('+', array_map(fn($i) => $i . '*x^' . $i . '*sin(' . $i . '*x)', range(1, 40)));
+        $product = implode('*', array_map(fn($i) => '(x+' . $i . ')', range(1, 40)));
+        $quotient = '((x^2+1)^5*sin(3*x)*exp(-x^2)*sqrt(x^4+2))/((x^3-x+7)^4*(cos(x)+2)^3*ln(x^2+3))';
+        $powers = '(x+1)^24*(x^2+x+1)^20*(x-3)^12';
+        $terms = fn(array $range) => implode('+', array_map(fn($i) => $i . '*x^' . $i, $range));
+        return [
+            'integral, sum of 40 terms' => ['Int', $sum . '+5', $sum],
+            'integral, product of 40 factors' => ['Int', $product . '-3', $product],
+            'integral, quotient' => ['Int', $quotient . '+1', $quotient],
+            'derivative, quotient' => ['Diff', $quotient, $quotient],
+            'factored, 40 factors' => ['FacForm', $product, $product],
+            'factored, high powers' => ['FacForm', $powers, $powers],
+            'expanded, 60 terms' => ['Expanded', $terms(range(1, 60)), $terms(range(60, 1))],
+        ];
+    }
+
+    /**
+     * Long but reasonable answers are still accepted.
+     *
+     * @param string $test
+     * @param string $sans
+     * @param string $tans
+     */
+    #[DataProvider('long_answer_provider')]
+    public function test_long_answers_keep_their_grade(string $test, string $sans, string $tans): void {
+        $result = answer_tests::run(
+            $test,
+            $this->student($sans),
+            parser::parse_author($tans),
+            'x',
+            $sans,
+            $tans,
+            new environment('x'),
+            1e-5
+        );
+        $this->assertTrue($result->result, $result->note);
+        $this->assertFalse($result->error);
+    }
+
+    /**
+     * A calculation inside another one shares its budget, and an optional part leaves enough for the rest.
+     */
+    public function test_budget(): void {
+        $this->assertSame('done', budget::run(function (): string {
+            budget::spend(10);
+            $this->assertNull(budget::attempt(fn() => budget::spend(1000)));
+            budget::run(fn() => budget::spend(40), 1000);
+            return 'done';
+        }, 100));
+        try {
+            budget::run(fn() => budget::run(fn() => budget::spend(101), 1000), 100);
+            $this->fail('The inner calculation must not get a budget of its own.');
+        } catch (cas_exception $e) {
+            $this->assertSame('toolarge', $e->errorcode);
+        }
+        $this->assertFalse(budget::active());
+    }
+
+    /**
+     * Long words are split into known names with little memory.
+     */
+    public function test_long_words_are_split(): void {
+        $before = memory_get_usage();
+        memory_reset_peak_usage();
+        $node = $this->student(str_repeat('xy', 1900), ['x', 'y']);
+        $this->assertSame(3800 * 2 - 1, $node->size());
+        $this->assertLessThan(40 * 1024 * 1024, memory_get_peak_usage() - $before);
+        // The split with the fewest parts wins, and a word may end with a function name.
+        $this->assertSame('xy*x', printer::plain($this->student('xyx', ['x', 'y', 'xy'])));
+        $this->assertSame('x*sin(x)', printer::plain($this->student('xsin(x)')));
+    }
+
+    /**
+     * A response tree whose branches meet again and again is checked once per node.
+     */
+    public function test_tree_with_shared_branches(): void {
+        $ids = [];
+        for ($i = 1; $i <= 60; $i++) {
+            $branch = ['next' => $i < 60 ? $i + 1 : -1];
+            $ids[$i] = ['true' => $branch, 'false' => $branch];
+        }
+        $walk = new \ReflectionMethod(\qtype_algebrapro\local\definition::class, 'walk');
+        $reached = [];
+        $this->assertSame([], $walk->invokeArgs(null, [$ids, 1, [], &$reached, ['prt' => 'prt1']]));
+        $this->assertCount(60, $reached);
+        // A loop is still found.
+        $ids[60]['false']['next'] = 3;
+        $reached = [];
+        $this->assertCount(1, $walk->invokeArgs(null, [$ids, 1, [], &$reached, ['prt' => 'prt1']]));
     }
 
     /**

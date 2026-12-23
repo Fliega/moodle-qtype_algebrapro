@@ -53,7 +53,7 @@
         "type": "algebraic",
         "readonly": false,
         "label": "Answer ans1",
-        "validationid": "q12_1_ans1_validation",
+        "validationid": null,
         "invalid": false,
         "placeholder": null,
         "keypad": true,
@@ -66,7 +66,7 @@
 }}
 <span class="qap-input d-inline-flex align-items-center flex-wrap gap-2" data-qap-input="{{id}}" data-type="{{type}}" data-decimalcomma="{{#decimalcomma}}1{{/decimalcomma}}{{^decimalcomma}}0{{/decimalcomma}}" data-variables="{{variables}}">
     <label class="visually-hidden" for="{{id}}">{{label}}</label>
-    <input type="text" class="form-control d-inline-block w-auto qap-field {{feedbackclass}}{{#invalid}} is-invalid{{/invalid}}" id="{{id}}" name="{{name}}" value="{{value}}" size="{{size}}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="{{validationid}}"{{#readonly}} readonly{{/readonly}}{{#placeholder}} placeholder="{{.}}"{{/placeholder}}{{#invalid}} aria-invalid="true"{{/invalid}}>
+    <input type="text" class="form-control d-inline-block w-auto qap-field {{feedbackclass}}{{#invalid}} is-invalid{{/invalid}}" id="{{id}}" name="{{name}}" value="{{value}}" size="{{size}}" autocomplete="off" autocapitalize="off" spellcheck="false"{{#validationid}} aria-describedby="{{.}}"{{/validationid}}{{#readonly}} readonly{{/readonly}}{{#placeholder}} placeholder="{{.}}"{{/placeholder}}{{#invalid}} aria-invalid="true"{{/invalid}}>
     {{{feedbackimage}}}
     {{#keypad}}
     <button type="button" class="btn btn-sm btn-outline-secondary qap-keypad-toggle" aria-expanded="false" aria-controls="{{id}}_keypad">
