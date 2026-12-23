@@ -1,183 +1,210 @@
-<!--
-This file is part of Moodle - https://moodle.org/
-Copyright 2026 Fliega (https://github.com/Fliega). Author: Fliega.
-License: GNU GPL v3 or later.
--->
-
 # AlgebraPro question type for Moodle
 
-Randomised maths questions with live input preview, a visual response tree editor and a STACK migration path. Pure PHP, no external CAS server.
+A question type for randomised mathematics questions in which students enter expressions, matrices, numbers or
+quantities with units. Answers are marked on their mathematical meaning by an evaluation engine written in PHP.
 
-![Moodle 5.0 – 5.3](https://img.shields.io/badge/Moodle-5.0%20%E2%80%93%205.3-f98012)
-![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777bb4)
-[![CI](https://github.com/Fliega/moodle-qtype_algebrapro/actions/workflows/ci.yml/badge.svg)](https://github.com/Fliega/moodle-qtype_algebrapro/actions/workflows/ci.yml)
-![License GPL v3+](https://img.shields.io/badge/license-GPL%20v3%2B-blue)
+[![CI](https://github.com/Fliega/moodle-qtype_algebrapro/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Fliega/moodle-qtype_algebrapro/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Fliega/moodle-qtype_algebrapro?include_prereleases&label=release)](https://github.com/Fliega/moodle-qtype_algebrapro/releases)
+![Moodle 5.0 to 5.3](https://img.shields.io/badge/Moodle-5.0%20to%205.3-f98012)
+[![License: GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-AlgebraPro (`qtype_algebrapro`) lets teachers write maths questions where students type expressions, matrices or quantities with units, and get marked on mathematical meaning rather than exact text. Each question can draw random values for every student, and response trees award partial credit for typical mistakes with targeted feedback.
+[Features](#features) · [Compatibility](#compatibility) · [Installation](#installation) ·
+[Web services](docs/web-services.md) · [Changelog](CHANGELOG.md) · [Support](SUPPORT.md)
 
-It is built for sites that run large maths exams: all evaluation happens in PHP inside Moodle, so there is no Maxima installation, no CAS server to scale for the 9:00 quiz start, and no external network dependency in an exam room. Sites that already use STACK can copy their questions into AlgebraPro and check each copy before students see it.
+![Student answer with the maths keypad and the live preview](docs/screenshots/student-live-preview.png)
 
-## Key features
+## Overview
 
-- **Student input with live preview.** Typed answers are rendered as formatted maths while the student types (MathJax), with syntax messages in plain words such as "missing closing bracket" or "use * between 2 and x". Implicit multiplication, `sin^2(x)`, decimal commas and function names are understood.
-- **Maths keypad and matrix builder.** An optional keypad inserts fractions, roots, powers and functions at the cursor. The matrix builder opens a dialog with a grid, size presets, raw syntax with copy, and a dimension check.
-- **Answer tests.** 17 tests: AlgEquiv, EqualComAss, CasEqual, Expanded, FacForm, Diff, Int, NumRelative, NumAbsolute, SigFigs, GT, GTE, Units, UnitsStrict, MatrixEquiv, String and StringSloppy.
-- **Response trees.** A visual editor with one card per node, true and false branches side by side, score modes (set, add, subtract), answer notes, feedback variables, and live checks for unreachable nodes, loops and missing targets. Several trees per question with weights, so multi-part questions can mark follow-through.
-- **Random variables.** `rand`, `rand_nonzero`, `rand_with_step`, `rand_with_prohib`, matrices and derived values such as `df = diff(f, x)`. Each variant is fixed by Moodle's variant number, so every student keeps the same values on review and regrade.
-- **Authoring help.** Starter templates (chain rule, polynomial derivative, factorising, expanding, integrals, follow-through, matrix product, units), a variant preview that shows values and marks the model answers, and a stress test that runs every variant (up to 1000) and reports division by zero, undefined values and wrong model answers before the exam.
-- **STACK migration.** An admin page lists STACK questions from all question banks with a compatibility status, previews and stress-tests the converted copy, and duplicates selected questions as AlgebraPro questions. STACK XML exports can be imported directly. Original questions and student attempts are not changed.
-- **Moodle integration.** Interactive, adaptive and deferred behaviours, hints with parts to clear, combined feedback, backup and restore, Moodle XML import and export, events for migration actions, privacy API.
+AlgebraPro lets teachers write mathematics questions that are marked on meaning rather than on exact text. Each question
+can draw random values for every student, and response trees award partial credit for typical mistakes with targeted
+feedback.
 
-## Use cases
+All evaluation happens in PHP inside Moodle. There is no Maxima installation, no separate computer algebra (CAS) server
+to operate and no external network dependency. Sites that already use STACK can copy their questions into AlgebraPro and
+check each copy before students see it.
 
-- A first-year analysis course ("Grundlagen der Analysis") with weekly randomised derivative and integral practice.
-- A large written-exam replacement where 1,500 students start the same quiz at once on a site without a CAS server.
-- An engineering department that needs answers with units ("9.81 m/s^2") and significant figures.
-- A faculty moving from STACK that wants to try a second question type on a copy of its question bank without touching existing quizzes.
+## Features
+
+### Student input
+
+- Live preview of typed answers as formatted mathematics (MathJax), with syntax messages in plain words, for example for
+  brackets that do not match
+- Implicit multiplication, `sin^2(x)`, decimal commas and common function names
+- Optional maths keypad that inserts fractions, roots, powers and functions at the cursor
+- Matrix builder with a grid, size presets, raw syntax with copy, and a dimension check
+
+### Marking
+
+- 17 answer tests: AlgEquiv, EqualComAss, CasEqual, Expanded, FacForm, Diff, Int, NumRelative, NumAbsolute, SigFigs, GT,
+  GTE, Units, UnitsStrict, MatrixEquiv, String and StringSloppy
+- Response trees with true and false branches, score modes (set, add, subtract), answer notes and feedback variables
+- Several weighted trees per question, so multi-part questions can mark follow-through
+
+### Authoring
+
+- Visual response tree editor with live checks for unreachable nodes, loops and missing targets
+- Random variables: `rand`, `rand_nonzero`, `rand_with_step`, `rand_with_prohib`, matrices, and derived values such as
+  `df = diff(f, x)`. Moodle's variant number fixes the values, so review and regrading use the same ones.
+- Starter templates: chain rule, polynomial derivative, factorising, expanding, integrals, follow-through, matrix
+  product, units, significant figures and differential equations
+- Variant preview that shows the values and marks the model answers
+- Stress test that evaluates up to 1000 variants and reports division by zero, undefined values and wrong model answers
+
+### Integration
+
+- Interactive, adaptive and deferred behaviours, hints that can clear wrong parts, and combined feedback
+- STACK migration page and import of STACK XML exports, see [STACK migration](#stack-migration)
+- Backup and restore, Moodle XML import and export, and events for migration actions
 
 ## Screenshots
 
-Student view with the keypad open and the live preview:
+**Feedback from a response tree after a partially correct answer**
 
-![Student answer with keypad and live preview](docs/screenshots/student-live-preview.png)
+![Answer marked with 40 percent and the feedback that the inner derivative is missing](docs/screenshots/student-feedback.png)
 
-Feedback from a response tree after a partially correct answer:
+**Matrix builder**
 
-![Partial credit feedback](docs/screenshots/student-feedback.png)
+![Matrix builder dialog with a grid for the entries](docs/screenshots/matrix-builder.png)
 
-Matrix builder:
+**Editing form: random variables with the variant preview**
 
-![Matrix builder dialog](docs/screenshots/matrix-builder.png)
+![Random variables, the values of one variant and the mark of the model answer](docs/screenshots/variant-preview.png)
 
-Editing form: random variables with the variant preview, the response tree editor and the stress test:
+**Editing form: response tree editor and stress test**
 
-![Variant preview](docs/screenshots/variant-preview.png)
+![Response tree with three nodes, each with a true and a false branch](docs/screenshots/authoring-response-tree.png)
 
-![Response tree editor](docs/screenshots/authoring-response-tree.png)
+![Result of a stress test over all variants](docs/screenshots/stress-test.png)
 
-![Stress test result](docs/screenshots/stress-test.png)
+**STACK migration: list of questions and the report for one question**
 
-STACK migration list and the report for one question:
+![List of STACK questions with their compatibility status](docs/screenshots/migration.png)
 
-![Migrate STACK questions](docs/screenshots/migration.png)
+![Migration report of one STACK question](docs/screenshots/migration-report.png)
 
-![Migration report](docs/screenshots/migration-report.png)
+## Compatibility
 
-## Requirements
+| | |
+| --- | --- |
+| Component | `qtype_algebrapro` |
+| Install path | `question/type/algebrapro` |
+| Moodle | 5.0 to 5.3 LTS |
+| PHP | 8.2 or later, as required by the Moodle release |
+| Databases | PostgreSQL and MariaDB (tested) |
+| Release | 1.0.1 (stable) |
+| Dependencies | None. STACK (`qtype_stack`) is optional; the migration page reads its tables when they exist. |
 
-- Moodle 5.0, 5.1, 5.2 or 5.3 (`$plugin->requires = 2025041400`).
-- PHP 8.2 or later (as required by Moodle 5.0+).
-- No other plugins. The MathJax filter (`filter_mathjaxloader`, part of core) should be enabled for formatted maths. Without it, the preview shows plain text.
-- STACK (`qtype_stack`) is optional. The migration page reads its tables when they exist.
+The MathJax filter (`filter_mathjaxloader`, part of Moodle) should be enabled for formatted mathematics. Without it, the
+preview shows plain text.
 
-### Why not Moodle 4.5
-
-Moodle 4.5 was checked and is not supported. The question editing form, the migration page and the dialogs use Bootstrap 5.3 markup and helpers that 4.5 (Bootstrap 4) does not ship, and the migration list is built on the shared question banks (`mod_qbank`) introduced in 5.0. Supporting 4.5 would mean a second set of templates and a second question bank lookup, which is a larger risk for exam sites than requiring 5.0.
+Moodle 4.5 is not supported. The editing form, the migration page and the dialogs use Bootstrap 5 markup that Moodle 4.5
+(Bootstrap 4) does not include, and the migration list is built on the shared question banks introduced in Moodle 5.0.
 
 ## Installation
 
-1. Download the zip and unpack it so that the folder is `question/type/algebrapro` (Moodle 5.1 and later: `public/question/type/algebrapro`). Or install the zip from *Site administration > Plugins > Install plugins*.
-2. Visit *Site administration > Notifications* to finish the installation.
-3. Optional: review the defaults under *Site administration > Plugins > Question types > AlgebraPro > Settings*.
+1. Download the ZIP file from the [releases page](https://github.com/Fliega/moodle-qtype_algebrapro/releases) and upload
+   it under *Site administration > Plugins > Install plugins*. Alternatively, copy the plugin to
+   `question/type/algebrapro` (`public/question/type/algebrapro` in Moodle 5.1 and later).
+2. Open *Site administration > Notifications* and complete the installation.
+3. Optional: review the defaults for new questions, see [Configuration](#configuration).
 
-To build the JavaScript after changing files in `amd/src`, run `npx grunt amd` from the Moodle root.
+To uninstall the plugin, delete all AlgebraPro questions, including copies of STACK questions, and then use
+*Site administration > Plugins > Plugins overview*. Tables and settings are removed. The STACK originals stay.
 
-### Quick start
+## Configuration
 
-1. In a question bank, choose *Create a new question > AlgebraPro*.
-2. Pick a starter template, for example *Calculus: single derivative with chain rule diagnostics*. The question text, variables, answer box and response tree are filled in.
-3. Click *Preview variant* to see the values and the marks of the model answer, then *Run stress test*.
-4. Save and add the question to a quiz.
-
-### Configuration
+*Site administration > Plugins > Question types > AlgebraPro > Settings*
 
 | Setting | Default | Purpose |
-|---|---|---|
-| Relative tolerance | 0.00001 | Default tolerance for numerical equivalence in new questions. |
-| Decimal comma | Yes | Accept `3,5` as a decimal number in new questions, as used in German-speaking courses. |
-| Maths keypad | Yes | Show the keypad button next to answer boxes in new questions. |
-| Number of variants | 50 | Default number of random variants in new questions. |
-| Live preview | Yes | Render the student's answer while typing. Turn off to reduce browser work on very old devices. |
+| --- | --- | --- |
+| Relative tolerance | 0.00001 | Default tolerance for numerical comparisons in new questions |
+| Decimal comma | Yes | Accept `3,5` as a decimal number in new questions, as used in German-speaking courses |
+| Maths keypad | Yes | Show the keypad button next to answer boxes in new questions |
+| Number of variants | 50 | Default number of random variants in new questions |
+| Live preview | Yes | Render the answer while the student types. The server checks the answer again on submission. |
 
-### Uninstalling
+## Quick start
 
-Delete all AlgebraPro questions or move them to another type, then uninstall from *Site administration > Plugins > Plugins overview*. The plugin's tables and settings are removed. Questions that were duplicated from STACK are independent questions and are removed with the plugin; the STACK originals stay.
+1. In a question bank, choose *Create a new question > AlgebraPro*.
+2. Select a starter template, for example *Calculus: single derivative with chain rule diagnostics*. The question text,
+   variables, answer box and response tree are filled in.
+3. Select *Preview variant* to see the values and the marks of the model answer, then run the stress test.
+4. Save the question and add it to a quiz.
 
-## Capabilities and roles
+## STACK migration
+
+The page *Migrate STACK questions* lists the latest version of the STACK questions in all question banks, previews and
+stress-tests the converted copy, and duplicates selected questions as AlgebraPro questions in the same category. STACK
+XML exports can be imported directly. Original questions and student attempts are not changed.
+
+| Status | Meaning |
+| --- | --- |
+| Ready to migrate | All features of the question can be converted |
+| Review after copy | Some features were approximated or dropped, for example assumptions or node penalties |
+| Needs workaround | The question uses features AlgebraPro cannot evaluate, such as `desolve`, `solve`, `limit`, `integrate`, list functions, `[[if]]` and `[[foreach]]` blocks, plots or JSXGraph |
+
+The report names each affected feature and, for common functions, a suggested change. Copying is possible with every
+status. One page view reads at most 500 questions; the filters for question bank and category show the others.
+
+## Capabilities
 
 | Capability | Default roles | Purpose |
-|---|---|---|
-| `qtype/algebrapro:migrate` | Manager | Use the *Migrate STACK questions* page. Duplicating also needs `moodle/question:add` in the target category. |
+| --- | --- | --- |
+| `qtype/algebrapro:migrate` | Manager | Use the page *Migrate STACK questions*. Duplicating also needs `moodle/question:add` in the target category. |
 
-Creating and editing AlgebraPro questions uses the core question capabilities (`moodle/question:add`, `moodle/question:editmine`, `moodle/question:editall`).
+Creating and editing questions uses the core capabilities `moodle/question:add`, `moodle/question:editmine` and
+`moodle/question:editall`.
 
 ## Web services
 
-Both functions are AJAX-only (`ajax => true`) and used by the editing form. They need a login and one of the question editing capabilities in the given context. They do not write to the database, so no external service or token is created.
+Both functions are used by the editing form through AJAX. They need a login and one of the question capabilities above
+in the given context, and they do not write to the database.
 
-### `qtype_algebrapro_preview_variant`
+| Function | Purpose |
+| --- | --- |
+| `qtype_algebrapro_preview_variant` | Evaluates one variant of the question being edited and marks its model answers |
+| `qtype_algebrapro_stress_test` | Evaluates up to 1000 variants and reports problems |
 
-Evaluates one variant of the question being edited and marks its model answers.
+Parameters, responses and errors are described in [docs/web-services.md](docs/web-services.md).
 
-| Parameter | Type | Description |
-|---|---|---|
-| `contextid` | int | Context of the question category |
-| `questiontext` | raw | Question text (HTML) |
-| `randomvars` | raw | Random variables |
-| `variables` | raw | Student variables, comma-separated |
-| `inputs` | raw | Answer boxes as JSON |
-| `prts` | raw | Response trees as JSON |
-| `tolerance` | float | Relative tolerance |
-| `seed` | int | Variant number, 1 or more |
+## Security and privacy
 
-Example request:
-
-```json
-[{"methodname": "qtype_algebrapro_preview_variant", "args": {
-  "contextid": 42, "questiontext": "<p>Differentiate \\(\\sin({a}x^2)\\).</p><p>[[input:ans1]]</p>",
-  "randomvars": "a = rand_nonzero(-5, 5)\nf = sin(a*x^2)\ndf = diff(f, x)", "variables": "x",
-  "inputs": "[{\"name\":\"ans1\",\"type\":\"algebraic\",\"model\":\"df\"}]",
-  "prts": "[...]", "tolerance": 0.00001, "seed": 3}}]
-```
-
-The response contains `ok`, `problems`, the evaluated `variables` (name and value), the rendered `questiontext`, the model answers and the score of each response tree.
-
-### `qtype_algebrapro_stress_test`
-
-Evaluates variants 1 to `numvariants` (at most 1000, with a time limit) and reports problems. Same parameters as above, with `numvariants` instead of `seed`.
-
-Response: `total`, `checked`, `passed`, `failures` (list of `seed` and `message`), `timedout`, `ms`.
-
-Errors: `invalidparameter` when a text is longer than 200,000 characters, `nopermissions` without a question editing capability, and `requireloginerror`. Problems in the question itself, such as malformed JSON or division by zero in a variant, are reported in the result rather than as exceptions.
-
-## Privacy
-
-AlgebraPro stores no personal data of its own. Student answers are stored by the core question engine, which handles export and deletion. The plugin implements the null privacy provider.
+- The work for one answer test is limited, so that a single answer cannot block the server.
+- Feedback of response trees follows the review options of the activity.
+- Student answers are stored by the Moodle question engine, which handles their export and deletion.
+- The values an author last used for new questions (such as tolerance, decimal comma and number of variants) are kept as
+  user preferences. The plugin implements the null privacy provider, so its privacy metadata and exports do not include
+  these preferences.
 
 ## Known limitations
 
-- The work for one answer test is limited, so that no answer can block the server. An answer test that needs more ends with the note `toolarge` and counts as not passed. Usual answers, also long ones with dozens of terms and factors, stay far below the limit.
-- The built-in CAS covers the algebra and calculus used in typical first and second-year questions. It does not solve equations, compute limits or integrate symbolically: `Int` checks an answer by differentiating it, and target values must be given as expressions or computed with `diff`, `subst`, `expand` and the matrix functions.
-- Equivalence of expressions is decided by exact simplification where possible and otherwise by evaluating both sides at several random points. This is reliable for the usual elementary functions, but two expressions that differ only on a set of points (for example at a removable singularity) are treated as equal.
-- STACK questions that use `desolve`, `solve`, `limit`, `integrate`, list functions, `[[if]]` and `[[foreach]]` blocks, plots or JSXGraph are marked *Needs workaround*. The report names the feature and a suggested change; the copy is still possible.
-- No Moodle App support yet: the app offers to open AlgebraPro questions in the browser.
+- An answer test that needs more work than the limit allows ends with the note `toolarge` and counts as not passed.
+  Usual answers, including long ones with dozens of terms and factors, stay far below the limit.
+- The built-in engine covers the algebra and calculus of typical first and second-year questions. It does not solve
+  equations, compute limits or integrate symbolically. `Int` checks an answer by differentiating it, and target values
+  must be given as expressions or computed with `diff`, `subst`, `expand` and the matrix functions.
+- Equivalence is decided by exact simplification where possible and otherwise by evaluating both sides at several random
+  points. This is reliable for the usual elementary functions, but two expressions that differ only on a set of points
+  (for example at a removable singularity) are treated as equal.
+- A stress test stops after about 20 seconds and reports how many variants it checked.
+- The Moodle app is not supported. AlgebraPro questions have to be answered in the browser.
 
 ## Roadmap
 
-- Equation and inequality answers with solution-set comparison.
-- Symbolic limits and definite integrals for teacher values.
-- Plot input (sketch a graph) and graph display in question text.
-- Moodle App support for the keypad and live preview.
-- Report builder datasource for answer-note statistics per response tree node.
+- Equation and inequality answers with comparison of solution sets
+- Symbolic limits and definite integrals for teacher values
+- Plot input and graph display in the question text
+- Moodle app support for the keypad and the live preview
+- Report builder data source for answer note statistics per response tree node
 
-## Contributing
+## Support and contributing
 
-Issues and pull requests are welcome on GitHub. Please run `moodle-plugin-ci` locally (codechecker, phpdoc, mustache, grunt, PHPUnit and Behat) and keep the built AMD files in sync with `amd/src`.
+- Questions, bug reports and feature requests: [SUPPORT.md](SUPPORT.md)
+- Security problems: [SECURITY.md](SECURITY.md)
+- Development and pull requests: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Version history: [CHANGELOG.md](CHANGELOG.md)
 
-## License and author
+## License
 
-Copyright 2026 [Fliega](https://github.com/Fliega).
-
-This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
-
-Use at your own risk.
+Copyright 2026 [Fliega](https://github.com/Fliega). Licensed under the [GNU General Public License v3 or later](LICENSE).
+Provided without warranty; use at your own risk.

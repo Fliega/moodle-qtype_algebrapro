@@ -4,7 +4,7 @@ Copyright 2026 Fliega (https://github.com/Fliega). Author: Fliega.
 License: GNU GPL v3 or later.
 -->
 
-# Changes
+# Changelog
 
 ## 1.0.1 (2026-12-23)
 
