@@ -16,6 +16,7 @@ License: GNU GPL v3 or later.
   percentage, the icon and the coloured border no longer appear while marks or correctness are hidden.
 - A placeholder such as `[[input:ans2]]` typed into an answer box stays plain text.
 - Response trees with many shared branches are checked quickly when a question is saved.
+- Accessibility: the plain-text form of an answer in the live preview has enough contrast on coloured backgrounds.
 
 ## 1.0.0 (2026-12-15)
 

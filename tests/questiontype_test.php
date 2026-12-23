@@ -29,6 +29,8 @@ require_once($CFG->dirroot . '/question/format/xml/format.php');
 require_once($CFG->dirroot . '/question/type/algebrapro/questiontype.php');
 require_once($CFG->dirroot . '/question/type/algebrapro/tests/helper.php');
 
+#[CoversClass(\qtype_algebrapro::class)]
+#[CoversClass(stack_migrator::class)]
 /**
  * Tests for the question type class: saving, loading, import and export.
  *
@@ -36,9 +38,9 @@ require_once($CFG->dirroot . '/question/type/algebrapro/tests/helper.php');
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_algebrapro
+ * @covers     \qtype_algebrapro\migrator\stack_migrator
  */
-#[CoversClass(\qtype_algebrapro::class)]
-#[CoversClass(stack_migrator::class)]
 final class questiontype_test extends \advanced_testcase {
     /**
      * Create a question with the generator.

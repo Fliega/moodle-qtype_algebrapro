@@ -31,14 +31,6 @@ use qtype_algebrapro\cas\random_variables;
 use qtype_algebrapro\cas\simplifier;
 use qtype_algebrapro\cas\unit_engine;
 
-/**
- * Tests for the algebra engine: parsing, printing, answer tests, random variables and response trees.
- *
- * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
- * @author     Fliega
- * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- */
 #[CoversClass(parser::class)]
 #[CoversClass(printer::class)]
 #[CoversClass(input_normalizer::class)]
@@ -50,6 +42,25 @@ use qtype_algebrapro\cas\unit_engine;
 #[CoversClass(prt_evaluator::class)]
 #[CoversClass(environment::class)]
 #[CoversClass(\qtype_algebrapro\local\tolerance::class)]
+/**
+ * Tests for the algebra engine: parsing, printing, answer tests, random variables and response trees.
+ *
+ * @package    qtype_algebrapro
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_algebrapro\cas\parser
+ * @covers     \qtype_algebrapro\cas\printer
+ * @covers     \qtype_algebrapro\cas\input_normalizer
+ * @covers     \qtype_algebrapro\cas\answer_tests
+ * @covers     \qtype_algebrapro\cas\budget
+ * @covers     \qtype_algebrapro\cas\random_variables
+ * @covers     \qtype_algebrapro\cas\castext
+ * @covers     \qtype_algebrapro\cas\unit_engine
+ * @covers     \qtype_algebrapro\cas\prt_evaluator
+ * @covers     \qtype_algebrapro\cas\environment
+ * @covers     \qtype_algebrapro\local\tolerance
+ */
 final class cas_test extends \advanced_testcase {
     /**
      * Parse a student answer.

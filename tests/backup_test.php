@@ -25,6 +25,8 @@ require_once($CFG->dirroot . '/backup/util/includes/backup_includes.php');
 require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
 require_once($CFG->libdir . '/questionlib.php');
 
+#[CoversClass(\backup_qtype_algebrapro_plugin::class)]
+#[CoversClass(\restore_qtype_algebrapro_plugin::class)]
 /**
  * Backup and restore of AlgebraPro questions.
  *
@@ -32,9 +34,9 @@ require_once($CFG->libdir . '/questionlib.php');
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \backup_qtype_algebrapro_plugin
+ * @covers     \restore_qtype_algebrapro_plugin
  */
-#[CoversClass(\backup_qtype_algebrapro_plugin::class)]
-#[CoversClass(\restore_qtype_algebrapro_plugin::class)]
 final class backup_test extends \advanced_testcase {
     public function test_backup_and_restore_course(): void {
         global $DB, $USER;
