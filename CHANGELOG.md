@@ -6,10 +6,16 @@ License: GNU GPL v3 or later.
 
 # Changelog
 
-## Unreleased
+## 1.0.3 (2026-12-24)
 
 - Answers are marked correctly on PHP 8.2. The built-in CAS used a function that exists from PHP 8.3 on, so on PHP 8.2
   most answer tests ended with an error and right answers got no marks. Attempts marked on such a server need a regrade.
+
+## 1.0.2 (2026-12-23)
+
+- Privacy: the settings an author last used for new questions (default mark, penalty, variables, tolerance, decimal
+  comma, keypad and number of variants) are declared in the privacy registry and included in data exports. Before, the
+  plugin stated that it stores no personal data.
 
 ## 1.0.1 (2026-12-23)
 

@@ -24,18 +24,16 @@ global $CFG;
 require_once($CFG->libdir . '/upgradelib.php');
 require_once($CFG->dirroot . '/question/type/algebrapro/db/upgrade.php');
 
-#[CoversClass(privacy\provider::class)]
 #[CoversClass(event\migration_page_viewed::class)]
 #[CoversClass(event\stack_question_duplicated::class)]
 #[CoversClass(event\stack_xml_imported::class)]
 /**
- * Tests for the database schema, upgrade, privacy and events.
+ * Tests for the database schema, upgrade and events.
  *
  * @package    qtype_algebrapro
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \qtype_algebrapro\privacy\provider
  * @covers     \qtype_algebrapro\event\migration_page_viewed
  * @covers     \qtype_algebrapro\event\stack_question_duplicated
  * @covers     \qtype_algebrapro\event\stack_xml_imported
@@ -68,11 +66,6 @@ final class plugin_test extends \advanced_testcase {
         $this->assertTrue($dbman->table_exists('qtype_algebrapro_oldoptions'));
         $this->assertTrue($dbman->field_exists($table, 'numvariants'));
         $dbman->drop_table(new \xmldb_table('qtype_algebrapro_oldoptions'));
-    }
-
-    public function test_privacy(): void {
-        $this->assertNotEmpty(privacy\provider::get_reason());
-        $this->assertNotEmpty(get_string(privacy\provider::get_reason(), 'qtype_algebrapro'));
     }
 
     public function test_events(): void {
