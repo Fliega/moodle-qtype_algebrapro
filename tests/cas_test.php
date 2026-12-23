@@ -238,6 +238,22 @@ final class cas_test extends \advanced_testcase {
     }
 
     /**
+     * Random numbers are the same on every PHP version, so a variant looks the same after a PHP update.
+     */
+    public function test_next_float(): void {
+        $random = new \Random\Randomizer(new \Random\Engine\Mt19937(42));
+        $values = array_map(fn() => random_variables::next_float($random), range(1, 1000));
+        $expected = [0.7965429842878459, 0.1834347878933684, 0.7796909976126611];
+        $this->assertEqualsWithDelta($expected, array_slice($values, 0, 3), 1e-15);
+        $this->assertGreaterThanOrEqual(0.0, min($values));
+        $this->assertLessThan(1.0, max($values));
+        if (method_exists($random, 'nextFloat')) {
+            $core = new \Random\Randomizer(new \Random\Engine\Mt19937(42));
+            $this->assertSame(array_map(fn() => $core->nextFloat(), range(1, 1000)), $values);
+        }
+    }
+
+    /**
      * Random variables report problems with the line number.
      */
     public function test_random_variable_errors(): void {

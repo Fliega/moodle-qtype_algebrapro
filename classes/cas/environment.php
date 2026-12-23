@@ -365,7 +365,7 @@ final class environment {
                         return node::num($this->random->getInt(0, (int)$nums[0] - 1));
                     }
                     // Maxima: rand(1.0) gives a float in [0, 1).
-                    return node::num(round($this->random->nextFloat() * $nums[0], 6));
+                    return node::num(round(random_variables::next_float($this->random) * $nums[0], 6));
                 }
                 return node::num($this->int_between($nums[0], $nums[1]));
             case 'rand_nonzero':
