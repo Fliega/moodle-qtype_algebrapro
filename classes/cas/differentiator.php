@@ -43,10 +43,12 @@ final class differentiator {
         if ($order < 0 || $order > 10) {
             throw new cas_exception('difforder');
         }
-        for ($i = 0; $i < $order; $i++) {
-            $f = simplifier::simplify(self::d($f, $x));
-        }
-        return $f;
+        return budget::run(function () use ($f, $x, $order): node {
+            for ($i = 0; $i < $order; $i++) {
+                $f = simplifier::simplify(self::d($f, $x));
+            }
+            return $f;
+        });
     }
 
     /**
@@ -57,6 +59,7 @@ final class differentiator {
      * @return node
      */
     private static function d(node $f, string $x): node {
+        budget::spend();
         if (!$f->depends_on($x)) {
             return node::num(0);
         }
@@ -96,6 +99,7 @@ final class differentiator {
                     if (!$factor->depends_on($x)) {
                         continue;
                     }
+                    budget::spend(count($a));
                     $others = $a;
                     $others[$i] = self::d($factor, $x);
                     $terms[] = node::op('*', ...$others);

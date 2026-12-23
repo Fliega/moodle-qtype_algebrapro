@@ -156,6 +156,7 @@ AlgebraPro stores no personal data of its own. Student answers are stored by the
 
 ## Known limitations
 
+- The work for one answer test is limited, so that no answer can block the server. An answer test that needs more ends with the note `toolarge` and counts as not passed. Usual answers, also long ones with dozens of terms and factors, stay far below the limit.
 - The built-in CAS covers the algebra and calculus used in typical first and second-year questions. It does not solve equations, compute limits or integrate symbolically: `Int` checks an answer by differentiating it, and target values must be given as expressions or computed with `diff`, `subst`, `expand` and the matrix functions.
 - Equivalence of expressions is decided by exact simplification where possible and otherwise by evaluating both sides at several random points. This is reliable for the usual elementary functions, but two expressions that differ only on a set of points (for example at a removable singularity) are treated as equal.
 - STACK questions that use `desolve`, `solve`, `limit`, `integrate`, list functions, `[[if]]` and `[[foreach]]` blocks, plots or JSXGraph are marked *Needs workaround*. The report names the feature and a suggested change; the copy is still possible.

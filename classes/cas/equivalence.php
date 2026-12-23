@@ -108,7 +108,10 @@ final class equivalence {
         $valid = 0;
         $ratio = null;
         $tries = $symbols ? self::MAXTRIES : 1;
+        // One evaluation visits every node, but is much cheaper than a rewriting step.
+        $work = 1 + (($a->size() + $b->size()) >> 3);
         for ($t = 0; $t < $tries && $valid < self::PROBES; $t++) {
+            budget::spend($work);
             $point = [];
             foreach ($symbols as $i => $s) {
                 $point[$s] = self::probe_value($random, $t + $i);

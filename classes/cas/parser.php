@@ -274,25 +274,38 @@ final class parser {
      */
     private function split_word(string $word, bool $endsasfunction): ?array {
         $n = strlen($word);
-        // Dynamic programming over prefixes: $best[$i] is a split of the first $i characters.
-        $best = [0 => []];
+        $names = array_flip($this->symbols) + functions::CONSTANTS;
+        $longest = max(array_map(fn($name) => strlen((string)$name), array_keys($names)));
+        // Dynamic programming over prefixes: $count[$i] is the smallest number of parts for the first $i
+        // characters, and $from[$i] the position where the last of these parts starts.
+        $count = [0 => 0];
+        $from = [];
         for ($i = 0; $i < $n; $i++) {
-            if (!isset($best[$i])) {
+            if (!isset($count[$i])) {
                 continue;
             }
-            for ($j = $i + 1; $j <= $n; $j++) {
+            $ends = range($i + 1, min($n, $i + $longest));
+            if ($endsasfunction && end($ends) !== $n) {
+                $ends[] = $n;
+            }
+            foreach ($ends as $j) {
                 $part = substr($word, $i, $j - $i);
-                $last = $j === $n;
-                $ok = in_array($part, $this->symbols, true) || array_key_exists($part, functions::CONSTANTS);
-                if (!$ok && $last && $endsasfunction) {
-                    $ok = functions::is_function($part, $this->author);
-                }
-                if ($ok && (!isset($best[$j]) || count($best[$j]) > count($best[$i]) + 1)) {
-                    $best[$j] = array_merge($best[$i], [$part]);
+                $ok = isset($names[$part])
+                    || ($endsasfunction && $j === $n && functions::is_function($part, $this->author));
+                if ($ok && (!isset($count[$j]) || $count[$j] > $count[$i] + 1)) {
+                    $count[$j] = $count[$i] + 1;
+                    $from[$j] = $i;
                 }
             }
         }
-        return $best[$n] ?? null;
+        if (!isset($count[$n])) {
+            return null;
+        }
+        $parts = [];
+        for ($j = $n; $j > 0; $j = $from[$j]) {
+            $parts[] = substr($word, $from[$j], $j - $from[$j]);
+        }
+        return array_reverse($parts);
     }
 
     /**

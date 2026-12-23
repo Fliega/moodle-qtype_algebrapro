@@ -78,6 +78,9 @@ final class matrix_engine {
      * @throws cas_exception
      */
     public static function arithmetic(string $op, array $args): node {
+        if (!budget::active()) {
+            return budget::run(fn() => self::arithmetic($op, $args));
+        }
         if ($op === '^') {
             [$base, $exp] = $args;
             $e = evaluator::try_constant($exp);
@@ -141,6 +144,9 @@ final class matrix_engine {
      * @return node
      */
     public static function command(string $name, array $args): node {
+        if (!budget::active()) {
+            return budget::run(fn() => self::command($name, $args));
+        }
         switch ($name) {
             case 'det':
                 return self::determinant($args[0]);
@@ -213,6 +219,7 @@ final class matrix_engine {
      */
     private static function det_rows(array $rows): node {
         $n = count($rows);
+        budget::spend($n);
         if ($n === 1) {
             return $rows[0][0];
         }

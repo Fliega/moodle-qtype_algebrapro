@@ -27,6 +27,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/* eslint-disable complexity */
+
 /** @type {Object<string, number[]>} Functions students may use, with their minimum and maximum arity. */
 const FUNCTIONS = {
     sin: [1, 1], cos: [1, 1], tan: [1, 1], sec: [1, 1], csc: [1, 1], cot: [1, 1],

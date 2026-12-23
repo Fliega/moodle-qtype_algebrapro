@@ -19,6 +19,10 @@ namespace qtype_algebrapro;
 use core_external\external_api;
 use PHPUnit\Framework\Attributes\CoversClass;
 
+#[CoversClass(external\preview_variant::class)]
+#[CoversClass(external\stress_test::class)]
+#[CoversClass(external\editing_base::class)]
+#[CoversClass(local\stress_tester::class)]
 /**
  * Tests for the web services of the editing form, called the way the AJAX service calls them.
  *
@@ -26,11 +30,11 @@ use PHPUnit\Framework\Attributes\CoversClass;
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_algebrapro\external\preview_variant
+ * @covers     \qtype_algebrapro\external\stress_test
+ * @covers     \qtype_algebrapro\external\editing_base
+ * @covers     \qtype_algebrapro\local\stress_tester
  */
-#[CoversClass(external\preview_variant::class)]
-#[CoversClass(external\stress_test::class)]
-#[CoversClass(external\editing_base::class)]
-#[CoversClass(local\stress_tester::class)]
 final class external_test extends \advanced_testcase {
     /**
      * Arguments for a chain rule question.

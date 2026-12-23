@@ -27,6 +27,11 @@ global $CFG;
 require_once($CFG->libdir . '/questionlib.php');
 require_once($CFG->dirroot . '/question/type/algebrapro/questiontype.php');
 
+#[CoversClass(stack_migrator::class)]
+#[CoversClass(migration_list::class)]
+#[CoversClass(maxima_translator::class)]
+#[CoversClass(output\migration_page::class)]
+#[CoversClass(output\migration_report::class)]
 /**
  * Tests for the STACK migration: the database path, the list and the copies.
  *
@@ -36,12 +41,12 @@ require_once($CFG->dirroot . '/question/type/algebrapro/questiontype.php');
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_algebrapro\migrator\stack_migrator
+ * @covers     \qtype_algebrapro\local\migration_list
+ * @covers     \qtype_algebrapro\migrator\maxima_translator
+ * @covers     \qtype_algebrapro\output\migration_page
+ * @covers     \qtype_algebrapro\output\migration_report
  */
-#[CoversClass(stack_migrator::class)]
-#[CoversClass(migration_list::class)]
-#[CoversClass(maxima_translator::class)]
-#[CoversClass(output\migration_page::class)]
-#[CoversClass(output\migration_report::class)]
 final class migration_test extends \advanced_testcase {
     /** @var \xmldb_table[] Temporary tables. */
     private array $tables = [];

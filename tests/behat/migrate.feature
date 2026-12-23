@@ -1,6 +1,6 @@
+# Copyright 2026 Fliega (https://github.com/Fliega), author Fliega.
 @qtype @qtype_algebrapro
 Feature: Migrate STACK questions to AlgebraPro
-  # Copyright 2026 Fliega (https://github.com/Fliega), author Fliega.
   As an administrator
   In order to move from STACK to AlgebraPro
   I need to import STACK questions and see what needs attention

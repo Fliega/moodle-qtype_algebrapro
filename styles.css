@@ -119,6 +119,7 @@
     max-width: 48rem;
 }
 
+.qap-plain code,
 .qap-correct code {
     color: inherit;
 }

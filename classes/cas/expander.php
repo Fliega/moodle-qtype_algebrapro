@@ -38,7 +38,7 @@ final class expander {
      * @throws cas_exception When the expansion would be too large.
      */
     public static function expand(node $n): node {
-        return simplifier::simplify(self::e(simplifier::simplify($n)));
+        return budget::run(fn() => simplifier::simplify(self::e(simplifier::simplify($n))));
     }
 
     /**
@@ -80,14 +80,15 @@ final class expander {
         foreach ($factors as $f) {
             $f = simplifier::simplify($f);
             $summands = $f->is_op('+') ? $f->args : [$f];
+            if (count($terms) * count($summands) > self::MAXTERMS) {
+                throw new cas_exception('toolarge');
+            }
             $next = [];
             foreach ($terms as $t) {
+                budget::spend(count($summands) * (1 + (count($t) >> 4)));
                 foreach ($summands as $s) {
                     $next[] = array_merge($t, [$s]);
                 }
-            }
-            if (count($next) > self::MAXTERMS) {
-                throw new cas_exception('toolarge');
             }
             $terms = $next;
         }

@@ -24,6 +24,10 @@ global $CFG;
 require_once($CFG->libdir . '/upgradelib.php');
 require_once($CFG->dirroot . '/question/type/algebrapro/db/upgrade.php');
 
+#[CoversClass(privacy\provider::class)]
+#[CoversClass(event\migration_page_viewed::class)]
+#[CoversClass(event\stack_question_duplicated::class)]
+#[CoversClass(event\stack_xml_imported::class)]
 /**
  * Tests for the database schema, upgrade, privacy and events.
  *
@@ -31,11 +35,11 @@ require_once($CFG->dirroot . '/question/type/algebrapro/db/upgrade.php');
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_algebrapro\privacy\provider
+ * @covers     \qtype_algebrapro\event\migration_page_viewed
+ * @covers     \qtype_algebrapro\event\stack_question_duplicated
+ * @covers     \qtype_algebrapro\event\stack_xml_imported
  */
-#[CoversClass(privacy\provider::class)]
-#[CoversClass(event\migration_page_viewed::class)]
-#[CoversClass(event\stack_question_duplicated::class)]
-#[CoversClass(event\stack_xml_imported::class)]
 final class plugin_test extends \advanced_testcase {
     public function test_installed_columns_match_install_xml(): void {
         global $CFG, $DB;

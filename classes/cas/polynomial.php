@@ -41,6 +41,7 @@ final class polynomial {
      * @return array|null Null if the expression is not a polynomial.
      */
     public static function from_node(node $n, array $vars): ?array {
+        budget::spend();
         $zero = implode(',', array_fill(0, count($vars), 0));
         switch ($n->type) {
             case node::NUM:
@@ -88,8 +89,11 @@ final class polynomial {
                         return self::scale($num, 1 / $den);
                     case '^':
                         $e = evaluator::try_constant($n->args[1]);
+                        if ($e === null || !number::is_int($e) || $e < 0 || $e > self::MAXDEGREE) {
+                            return null;
+                        }
                         $base = self::from_node($n->args[0], $vars);
-                        if ($e === null || !number::is_int($e) || $e < 0 || $e > self::MAXDEGREE || $base === null) {
+                        if ($base === null) {
                             return null;
                         }
                         $out = [$zero => 1.0];
@@ -111,6 +115,7 @@ final class polynomial {
      * @return array
      */
     public static function add(array $a, array $b): array {
+        budget::spend((count($a) >> 3) + count($b));
         foreach ($b as $k => $c) {
             $a[$k] = ($a[$k] ?? 0.0) + $c;
             if (abs($a[$k]) < 1e-12) {
@@ -131,6 +136,7 @@ final class polynomial {
         $out = [];
         foreach ($a as $ka => $ca) {
             $ea = explode(',', (string)$ka);
+            budget::spend(count($b) * (1 + (count($ea) >> 2)));
             foreach ($b as $kb => $cb) {
                 $eb = explode(',', (string)$kb);
                 $e = [];
@@ -164,6 +170,7 @@ final class polynomial {
     public static function integer_coefficients(array $p): ?array {
         for ($k = 1; $k <= 1000; $k++) {
             $ok = true;
+            budget::spend(1 + (count($p) >> 3));
             foreach ($p as $c) {
                 $v = $c * $k;
                 if (abs($v - round($v)) > 1e-8 || abs($v) > 1e12) {
@@ -273,6 +280,7 @@ final class polynomial {
         }
         foreach (self::divisors($a0) as $num) {
             foreach (self::divisors($an) as $den) {
+                budget::spend(1 + ($degree >> 2));
                 foreach ([$num / $den, -$num / $den] as $x) {
                     $value = 0.0;
                     $scale = 0.0;

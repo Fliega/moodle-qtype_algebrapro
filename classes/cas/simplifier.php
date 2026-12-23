@@ -44,6 +44,10 @@ final class simplifier {
      * @return node
      */
     public static function simplify(node $node): node {
+        if (!budget::active()) {
+            return budget::run(fn() => self::simplify($node));
+        }
+        budget::spend();
         switch ($node->type) {
             case node::NUM:
                 if ($node->value < 0) {
@@ -266,6 +270,7 @@ final class simplifier {
         if (array_filter($flat, fn(node $t) => $t->type === node::LIST)) {
             return node::op('+', ...$flat);
         }
+        budget::spend(count($flat));
         $groups = [];
         $constant = [0.0, 1.0];
         $hasconstant = false;
@@ -277,6 +282,7 @@ final class simplifier {
                 continue;
             }
             $key = $rest->signature();
+            budget::spend(strlen($key) >> 4);
             if (isset($groups[$key])) {
                 $groups[$key][0] = self::cadd($groups[$key][0], $c);
             } else {
@@ -307,16 +313,16 @@ final class simplifier {
     public static function mul(array $factors): node {
         $coeff = [1.0, 1.0];
         $flat = [];
-        $queue = $factors;
-        while ($queue) {
-            $f = array_shift($queue);
+        $stack = array_reverse($factors);
+        while ($stack) {
+            $f = array_pop($stack);
             if ($f->is_op('*')) {
-                array_unshift($queue, ...$f->args);
+                array_push($stack, ...array_reverse($f->args));
                 continue;
             }
             if ($f->type === node::NEG) {
                 $coeff = self::cmul($coeff, [-1.0, 1.0]);
-                array_unshift($queue, $f->args[0]);
+                $stack[] = $f->args[0];
                 continue;
             }
             $c = self::constant($f);
@@ -326,6 +332,7 @@ final class simplifier {
             }
             $flat[] = $f;
         }
+        budget::spend(count($flat));
         if (self::cval($coeff) == 0.0) {
             return node::num(0);
         }
@@ -345,6 +352,7 @@ final class simplifier {
                 $exp = node::num(1);
             }
             $key = $base->signature();
+            budget::spend(strlen($key) >> 4);
             $ce = self::constant($exp);
             if (isset($bases[$key]) && $ce !== null && $bases[$key][2] !== null) {
                 $bases[$key][2] = self::cadd($bases[$key][2], $ce);
