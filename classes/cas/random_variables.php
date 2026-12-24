@@ -166,6 +166,21 @@ final class random_variables {
     }
 
     /**
+     * Random number from 0 up to, but not including, 1.
+     *
+     * Gives the same numbers as Randomizer::nextFloat(), which PHP 8.2 does not have, so a question variant does not
+     * depend on the PHP version of the server.
+     *
+     * @param \Random\Randomizer $random
+     * @return float
+     */
+    public static function next_float(\Random\Randomizer $random): float {
+        $bits = unpack('P', $random->getBytes(8))[1];
+        // The upper 53 bits fill the mantissa. The mask removes the sign that the shift copies.
+        return (($bits >> 11) & ((1 << 53) - 1)) / (1 << 53);
+    }
+
+    /**
      * Restore saved values (from an attempt step) into an environment.
      *
      * Function definitions are not stored in the step; they come from the question text.

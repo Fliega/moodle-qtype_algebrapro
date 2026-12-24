@@ -4,7 +4,12 @@ Copyright 2026 Fliega (https://github.com/Fliega). Author: Fliega.
 License: GNU GPL v3 or later.
 -->
 
-# Changes
+# Changelog
+
+## Unreleased
+
+- Answers are marked correctly on PHP 8.2. The built-in CAS used a function that exists from PHP 8.3 on, so on PHP 8.2
+  most answer tests ended with an error and right answers got no marks. Attempts marked on such a server need a regrade.
 
 ## 1.0.1 (2026-12-23)
 

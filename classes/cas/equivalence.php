@@ -162,7 +162,7 @@ final class equivalence {
      * @return float
      */
     private static function probe_value(\Random\Randomizer $random, int $k): float {
-        $u = $random->nextFloat();
+        $u = random_variables::next_float($random);
         if ($k % 3 === 0) {
             return 0.15 + 2.6 * $u;
         }
