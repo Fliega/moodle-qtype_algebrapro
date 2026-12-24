@@ -91,7 +91,7 @@ check each copy before students see it.
 | Moodle | 5.0 to 5.3 LTS |
 | PHP | 8.2 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 1.0.1 (stable) |
+| Release | 1.0.3 (stable) |
 | Dependencies | None. STACK (`qtype_stack`) is optional; the migration page reads its tables when they exist. |
 
 The MathJax filter (`filter_mathjaxloader`, part of Moodle) should be enabled for formatted mathematics. Without it, the
@@ -173,8 +173,7 @@ Parameters, responses and errors are described in [docs/web-services.md](docs/we
 - Feedback of response trees follows the review options of the activity.
 - Student answers are stored by the Moodle question engine, which handles their export and deletion.
 - The values an author last used for new questions (such as tolerance, decimal comma and number of variants) are kept as
-  user preferences. The plugin implements the null privacy provider, so its privacy metadata and exports do not include
-  these preferences.
+  user preferences. The privacy provider declares them and includes them in data exports.
 
 ## Known limitations
 

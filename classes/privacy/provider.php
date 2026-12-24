@@ -16,25 +16,67 @@
 
 namespace qtype_algebrapro\privacy;
 
+use core_privacy\local\metadata\collection;
+use core_privacy\local\request\transform;
+use core_privacy\local\request\writer;
+
 /**
- * Privacy provider: the plugin stores no personal data.
+ * Privacy provider for qtype_algebrapro.
  *
- * Responses and the random variant of each attempt are question attempt data, which the
- * question engine stores and exports (core_question). The plugin's own table only holds
- * question definitions.
+ * Responses and the random variant of each attempt are question attempt data, which the question engine stores and
+ * exports (core_question). The plugin's own table only holds question definitions.
+ * The settings an author used last are kept as user preferences and prefill the form of the next new question.
  *
  * @package    qtype_algebrapro
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class provider implements \core_privacy\local\metadata\null_provider {
+class provider implements
+    \core_privacy\local\metadata\provider,
+    \core_privacy\local\request\user_preference_provider {
+    /** @var string[] Remembered setting => how its value is exported. */
+    private const PREFERENCES = [
+        'defaultmark' => 'text',
+        'penalty' => 'percentage',
+        'variables' => 'text',
+        'tolerance' => 'text',
+        'allowdecimalcomma' => 'yesno',
+        'showkeypad' => 'yesno',
+        'numvariants' => 'text',
+    ];
+
     /**
-     * Language string id that explains why no data is stored.
+     * Describes the user preferences of this question type.
      *
-     * @return string
+     * @param collection $collection Collection to add to.
+     * @return collection
      */
-    public static function get_reason(): string {
-        return 'privacy:metadata';
+    public static function get_metadata(collection $collection): collection {
+        foreach (array_keys(self::PREFERENCES) as $name) {
+            $collection->add_user_preference('qtype_algebrapro_' . $name, 'privacy:preference:' . $name);
+        }
+        return $collection;
+    }
+
+    /**
+     * Exports the settings the user chose last for new questions.
+     *
+     * @param int $userid User whose data is exported.
+     */
+    public static function export_user_preferences(int $userid) {
+        foreach (self::PREFERENCES as $name => $kind) {
+            $value = get_user_preferences('qtype_algebrapro_' . $name, null, $userid);
+            if ($value === null) {
+                continue;
+            }
+            $value = match ($kind) {
+                'percentage' => transform::percentage((float)$value),
+                'yesno' => transform::yesno((bool)$value),
+                default => $value,
+            };
+            $description = get_string('privacy:preference:' . $name, 'qtype_algebrapro');
+            writer::export_user_preference('qtype_algebrapro', $name, $value, $description);
+        }
     }
 }
