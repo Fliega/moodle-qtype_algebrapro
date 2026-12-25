@@ -143,6 +143,86 @@ class definition {
         ];
     }
 
+    /** @var int Most paths of a PRT that are told apart in the statistics. */
+    public const MAXPATHS = 100;
+
+    /** @var int Longest response class that the question engine can store. */
+    private const MAXCLASSLENGTH = 100;
+
+    /**
+     * Response classes of a PRT for the quiz statistics.
+     *
+     * Every path through the nodes is a class. When there are too many paths, or their names are too long to be stored,
+     * the answers are grouped by the last note of the path instead.
+     *
+     * @param array $prt Normalised PRT definition.
+     * @return array Class => fraction, or null where paths with different scores share the class.
+     */
+    public static function prt_classes(array $prt): array {
+        $error = $prt['name'] . '-feedbackvars-error';
+        $classes = trim($prt['feedbackvars']) === '' ? [] : [$error => 0.0];
+        $nodes = array_column($prt['nodes'], null, 'id');
+        $open = [[$prt['first'], [], [], 0.0]];
+        while ($open) {
+            [$current, $visited, $notes, $score] = array_pop($open);
+            if ($current === -1 || !isset($nodes[$current]) || isset($visited[$current])) {
+                if ($notes) {
+                    $classes[implode(' | ', $notes)] = max(0.0, min(1.0, $score));
+                }
+                if (count($classes) > self::MAXPATHS) {
+                    return self::last_note_classes($prt, $classes);
+                }
+                continue;
+            }
+            $visited[$current] = true;
+            foreach (['false', 'true'] as $key) {
+                $branch = $nodes[$current][$key];
+                $value = match ($branch['mode']) {
+                    '+' => $score + $branch['score'],
+                    '-' => $score - $branch['score'],
+                    default => $branch['score'],
+                };
+                $open[] = [$branch['next'], $visited, [...$notes, $branch['note']], $value];
+            }
+        }
+        foreach (array_keys($classes) as $class) {
+            if (\core_text::strlen((string)$class) > self::MAXCLASSLENGTH) {
+                return self::last_note_classes($prt, $classes);
+            }
+        }
+        return $classes;
+    }
+
+    /**
+     * Response classes made of the last note of a path only.
+     *
+     * @param array $prt Normalised PRT definition.
+     * @param array $paths Paths found so far, which hold the error class when there is one.
+     * @return array Class => null
+     */
+    private static function last_note_classes(array $prt, array $paths): array {
+        $error = $prt['name'] . '-feedbackvars-error';
+        $classes = isset($paths[$error]) ? [\core_text::substr($error, 0, self::MAXCLASSLENGTH) => null] : [];
+        foreach ($prt['nodes'] as $node) {
+            foreach (['true', 'false'] as $key) {
+                $classes[\core_text::substr($node[$key]['note'], 0, self::MAXCLASSLENGTH)] = null;
+            }
+        }
+        return $classes;
+    }
+
+    /**
+     * Response class of the path that an answer took.
+     *
+     * @param array $classes Classes of the PRT, see {@see prt_classes()}.
+     * @param string[] $notes Notes of the path.
+     * @return string
+     */
+    public static function prt_class(array $classes, array $notes): string {
+        $path = implode(' | ', $notes);
+        return array_key_exists($path, $classes) ? $path : \core_text::substr((string)end($notes), 0, self::MAXCLASSLENGTH);
+    }
+
     /**
      * Normalise one PRT node.
      *

@@ -585,13 +585,15 @@ class qtype_algebrapro_question extends question_graded_automatically implements
     #[\Override]
     public function classify_response(array $response) {
         $out = [];
+        $prts = array_column($this->prts, null, 'name');
         foreach ($this->evaluate_prts($response) as $name => $result) {
             if ($result === null) {
                 $out[$name] = question_classified_response::no_response();
                 continue;
             }
             $path = $result->path();
-            $out[$name] = new question_classified_response($path, $path, $result->score);
+            $class = definition::prt_class(definition::prt_classes($prts[$name]), $result->notes);
+            $out[$name] = new question_classified_response($class, $path, $result->score);
         }
         return $out;
     }

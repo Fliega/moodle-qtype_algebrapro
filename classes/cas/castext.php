@@ -39,6 +39,12 @@ final class castext {
     /** @var string Regular expression for math segments. */
     private const MATH = '/(\\\\\(.*?\\\\\)|\\\\\[.*?\\\\\]|\$\$.*?\$\$|(?<![\\\\$])\$(?!\$)[^$]+?\$)/s';
 
+    /** @var string LaTeX commands that continue a product, so that a coefficient of one in front of them is left out. */
+    private const FACTORS = 'left|sqrt|sin|cos|tan|sec|csc|cot|arcsin|arccos|arctan|sinh|cosh|tanh|ln|log|exp|det'
+        . '|operatorname|vec|mathbf|hat|bar|overline|partial'
+        . '|(?:var)?(?:alpha|beta|gamma|delta|epsilon|zeta|eta|theta|kappa|lambda|mu|nu|xi|pi|rho|sigma|tau|phi|chi|psi|omega)'
+        . '|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Phi|Psi|Omega';
+
     /**
      * Substitute placeholders and tidy math.
      *
@@ -131,8 +137,8 @@ final class castext {
             '/-\s*-\s*/' => '+ ',
             '/-\s*\+\s*/' => '- ',
             '/\+\s*\+\s*/' => '+ ',
-            // A coefficient of one: 1x, -1x, 1\sin, 1( but not 21x, 1.5x or x_1.
-            '/(?<![\d.}_^])1\s*(?=[A-Za-z(]|\\\\(?!frac|cdot|times|right|\)|\]))/' => '',
+            // A coefficient of one: 1x, -1x, 1\sin, 1( but not 21x, 1.5x, x_1, or a 1 before \le, \end or a row break.
+            '/(?<![\d.}_^])1\s*(?=[A-Za-z(]|\\\\(?:' . self::FACTORS . ')(?![A-Za-z]))/' => '',
             // A power of one.
             '/\^\{\s*1\s*\}|\^1(?![\d.])/' => '',
             // Zero terms: + 0, - 0x, + 0x^{2}, but not + 0.5 or + 10.

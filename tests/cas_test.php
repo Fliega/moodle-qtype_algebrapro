@@ -282,6 +282,27 @@ final class cas_test extends \advanced_testcase {
     }
 
     /**
+     * A coefficient of one is left out in front of a factor only, never where the number itself is meant.
+     */
+    public function test_castext_keeps_the_number_one(): void {
+        $env = new environment('x');
+        random_variables::evaluate("a = 1\nA = [[1, 2], [0, 1]]\nM = [[1, 0, 1], [0, 1, 1]]", $env, 1, ['x']);
+        $this->assertSame(
+            '\(\begin{bmatrix}1 & 2 \\\\ 0 & 1\end{bmatrix}\)',
+            str_replace('&amp;', '&', castext::render('\({@A@}\)', $env))
+        );
+        $this->assertSame(
+            '\(\begin{bmatrix}1 & 0 & 1 \\\\ 0 & 1 & 1\end{bmatrix}\)',
+            str_replace('&amp;', '&', castext::render('\({@M@}\)', $env))
+        );
+        foreach (['0 < x \le 1 \le y', '1 \pm x', 'x \neq 1 \quad y', '1 \lnot p', '1\, m', '1 \cdot 2'] as $math) {
+            $this->assertSame($math, castext::clean_math_expression($math));
+        }
+        $this->assertSame('x + \sin(x) + \pi', castext::clean_math_expression('1x + 1 \sin(x) + 1\pi'));
+        $this->assertSame('\(\sqrt{2}\)', castext::render('\({a}\sqrt{2}\)', $env));
+    }
+
+    /**
      * Units: conversion and incompatible quantities.
      */
     public function test_units(): void {
