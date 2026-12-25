@@ -219,11 +219,14 @@ class qtype_algebrapro extends question_type {
 
     #[\Override]
     public function get_possible_responses($questiondata) {
-        // Each response tree is analysed separately; its classes are the paths taken,
-        // which are only known once responses have been classified.
+        // Each response tree is analysed separately; its classes are the paths through its nodes.
         $parts = [];
         foreach (definition::decode_prts($questiondata->options->prts) as $prt) {
             $parts[$prt['name']] = [];
+            foreach (definition::prt_classes($prt) as $class => $fraction) {
+                $parts[$prt['name']][$class] = new question_possible_response((string)$class, $fraction);
+            }
+            $parts[$prt['name']][''] = question_possible_response::no_response();
         }
         return $parts;
     }

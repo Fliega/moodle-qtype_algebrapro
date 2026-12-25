@@ -17,6 +17,7 @@
 namespace qtype_algebrapro;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use qtype_algebrapro\local\definition;
 use qtype_algebrapro\migrator\stack_migrator;
 
 defined('MOODLE_INTERNAL') || die();
@@ -77,7 +78,38 @@ final class questiontype_test extends \advanced_testcase {
 
         $question = \question_bank::load_question($data->id);
         $this->assertInstanceOf(\qtype_algebrapro_question::class, $question);
-        $this->assertSame(['prt1' => [], 'prt2' => []], \question_bank::get_qtype('algebrapro')->get_possible_responses($data));
+    }
+
+    public function test_every_answer_has_a_declared_response_class(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $data = $this->create('twoparts');
+        $question = \question_bank::load_question($data->id);
+        $question->start_attempt(new \question_attempt_step(), 1);
+        $possible = \question_bank::get_qtype('algebrapro')->get_possible_responses($data);
+        $this->assertSame(['prt1', 'prt2'], array_keys($possible));
+        foreach ([['3', '-1'], ['3', '0'], ['0', '-1'], ['x', 'n<30'], ['', '']] as [$ans1, $ans2]) {
+            foreach ($question->classify_response(['ans1' => $ans1, 'ans2' => $ans2]) as $name => $classified) {
+                $this->assertArrayHasKey($classified->responseclassid ?? '', $possible[$name]);
+            }
+        }
+    }
+
+    public function test_response_classes_of_large_trees_stay_few_and_short(): void {
+        $nodes = [];
+        for ($i = 1; $i <= 12; $i++) {
+            $nodes[] = ['id' => $i, 'true' => ['next' => $i + 1], 'false' => ['next' => $i + 1]];
+        }
+        $prt = definition::normalise_prt(['name' => 'prt1', 'nodes' => $nodes]);
+        $classes = definition::prt_classes($prt);
+        $this->assertCount(24, $classes);
+        $this->assertSame('prt1-12-F', definition::prt_class($classes, ['prt1-1-T', 'prt1-12-F']));
+
+        $long = str_repeat('n', 120);
+        $prt = definition::normalise_prt(['name' => 'prt1', 'nodes' => [['id' => 1, 'true' => ['note' => $long]]]]);
+        $classes = definition::prt_classes($prt);
+        $this->assertSame([100, 8], array_map('strlen', array_keys($classes)));
+        $this->assertArrayHasKey(definition::prt_class($classes, [$long]), $classes);
     }
 
     public function test_missing_options_show_notice(): void {

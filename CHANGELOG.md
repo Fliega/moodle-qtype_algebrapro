@@ -6,6 +6,14 @@ License: GNU GPL v3 or later.
 
 # Changelog
 
+## 1.0.4 (2026-12-25)
+
+- The statistics report of a quiz works for AlgebraPro questions. The question type did not tell Moodle which paths of a
+  response tree exist, so the report raised "Unexpected class id encountered" and listed answers as unknown. Every path is
+  now listed; trees with more than 100 paths are grouped by the last note.
+- A matrix whose row ends with 1, such as the identity matrix, is shown complete in question texts and feedback. The last 1 of a
+  row was missing. The same goes for a 1 in front of signs such as \le or \pm. Grading was not affected.
+
 ## 1.0.3 (2026-12-24)
 
 - Answers are marked correctly on PHP 8.2. The built-in CAS used a function that exists from PHP 8.3 on, so on PHP 8.2
