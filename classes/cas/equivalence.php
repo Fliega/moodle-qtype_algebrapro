@@ -107,6 +107,9 @@ final class equivalence {
         $random = new \Random\Randomizer(new \Random\Engine\Mt19937(crc32($a->signature() . '|' . $b->signature())));
         $valid = 0;
         $ratio = null;
+        $points = [];
+        $difference = 0.0;
+        $size = 0.0;
         $tries = $symbols ? self::MAXTRIES : 1;
         // One evaluation visits every node, but is much cheaper than a rewriting step.
         $work = 1 + (($a->size() + $b->size()) >> 3);
@@ -139,19 +142,69 @@ final class equivalence {
                 $r = $va / $vb;
                 if ($ratio === null) {
                     $ratio = $r;
-                } else if (!self::close($r, $ratio, $tolerance)) {
+                } else if (abs($r - $ratio) > $tolerance * max(abs($r), abs($ratio))) {
                     return false;
                 }
             } else if (!self::close($va, $vb, $tolerance)) {
                 return false;
+            } else {
+                $points[] = $point;
+                $difference = max($difference, abs($va - $vb));
+                $size = max($size, abs($va), abs($vb));
             }
             $valid++;
         }
         if ($valid >= self::MINVALID || (!$symbols && $valid === 1)) {
-            return true;
+            if ($size >= 1.0 || $difference <= $tolerance * $size) {
+                return true;
+            }
+            // All values are small: the tolerance is relative to the largest number that occurs in the calculation,
+            // so that sin(pi) is 0, but 1.6*10^-19 is neither 0 nor 9.1*10^-31.
+            foreach ($points as $point) {
+                budget::spend($work);
+                $size = max($size, self::magnitude($a, $point), self::magnitude($b, $point));
+            }
+            return $difference <= $tolerance * $size;
         }
         // Too few points in the common domain to decide: fall back to structure.
         return simplifier::simplify($a)->signature() === simplifier::simplify($b)->signature();
+    }
+
+    /**
+     * Largest number that occurs while an expression is evaluated, where parts can cancel each other.
+     *
+     * @param node $n
+     * @param float[] $point Values of the variables.
+     * @return float
+     */
+    private static function magnitude(node $n, array $point): float {
+        $value = abs(evaluator::evaluate($n, $point));
+        if (!$n->args) {
+            return $value;
+        }
+        $parts = array_map(fn(node $arg) => self::magnitude($arg, $point), $n->args);
+        if ($n->type === node::NEG || $n->is_op('+') || $n->is_op('-')) {
+            return max($parts);
+        }
+        if ($n->is_op('*')) {
+            return array_product($parts);
+        }
+        if ($n->is_op('/')) {
+            foreach (array_slice($n->args, 1) as $divisor) {
+                $parts[0] /= abs(evaluator::evaluate($divisor, $point));
+            }
+            return $parts[0];
+        }
+        if ($n->is_op('^')) {
+            $exponent = evaluator::evaluate($n->args[1], $point);
+            return $exponent > 0 ? $parts[0] ** $exponent : $value;
+        }
+        return match ($n->value) {
+            'sqrt' => sqrt($parts[0]),
+            'sin', 'cos', 'tan', 'cot', 'asin', 'acos', 'atan', 'sinh', 'tanh', 'asinh', 'acosh', 'atanh',
+            'ln', 'log', 'log10', 'abs' => max($value, $parts[0]),
+            default => $value,
+        };
     }
 
     /**

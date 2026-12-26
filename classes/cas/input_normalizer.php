@@ -59,7 +59,7 @@ final class input_normalizer {
     public static function normalise(string $text, bool $decimalcomma = false): string {
         $text = strtr($text, self::UNICODE);
         $text = str_replace(["\r", "\n", "\t"], ' ', $text);
-        if (str_contains($text, '\\')) {
+        if (strpbrk($text, '\\${') !== false) {
             $text = self::latex($text);
         }
         if ($decimalcomma) {

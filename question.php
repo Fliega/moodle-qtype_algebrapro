@@ -165,6 +165,58 @@ class qtype_algebrapro_question extends question_graded_automatically implements
         $this->varerror = self::find_undefined($this->env);
     }
 
+    #[\Override]
+    public function validate_can_regrade_with_other_version(question_definition $otherversion): ?string {
+        $message = parent::validate_can_regrade_with_other_version($otherversion);
+        if ($message !== null) {
+            return $message;
+        }
+        $old = array_column($otherversion->inputs, 'name');
+        $new = array_column($this->inputs, 'name');
+        // Answers are stored under the name of the answer box. A box that is only added or removed does no harm.
+        if (array_diff($old, $new) && array_diff($new, $old)) {
+            return get_string('cannotregraderenamed', 'qtype_algebrapro');
+        }
+        return null;
+    }
+
+    #[\Override]
+    public function update_attempt_state_data_for_new_version(
+        question_attempt_step $oldstep,
+        question_definition $oldquestion
+    ) {
+        $data = parent::update_attempt_state_data_for_new_version($oldstep, $oldquestion);
+        if ((string)$this->randomvars === (string)$oldquestion->randomvars) {
+            return $data;
+        }
+        $kept = [];
+        $drawn = [];
+        foreach ($data as $name => $value) {
+            if (str_starts_with($name, '_var_')) {
+                $drawn[substr($name, 5)] = $value;
+            } else if ($name !== '_error') {
+                $kept[$name] = $value;
+            }
+        }
+        // Random numbers stay as the student saw them; everything calculated from them follows the corrected question.
+        $env = $this->new_environment();
+        try {
+            random_variables::evaluate(
+                (string)$this->randomvars,
+                $env,
+                (int)($data['_seed'] ?? 1),
+                $this->get_student_variables(),
+                $drawn
+            );
+        } catch (cas_exception $e) {
+            return $data;
+        }
+        foreach ($env->get_vars() as $name => $value) {
+            $kept['_var_' . $name] = printer::plain($value);
+        }
+        return $kept;
+    }
+
     /**
      * Find a random variable with an undefined numerical value, such as 1/0 or ln(0).
      *
@@ -317,7 +369,9 @@ class qtype_algebrapro_question extends question_graded_automatically implements
                     throw new cas_exception('toolong', (string)parser::MAXLENGTH);
                 }
                 if ($input['type'] === 'units') {
-                    [, , $num, $unit] = unit_engine::quantity(str_replace(',', $this->allowdecimalcomma ? '.' : ',', $raw));
+                    [, , $num, $unit] = unit_engine::quantity(
+                        $this->allowdecimalcomma ? unit_engine::decimal_points($raw) : $raw
+                    );
                     $result['latex'] = printer::latex(parser::parse_author(input_normalizer::normalise($num))) .
                         '\\ \\mathrm{' . str_replace(['*', '^'], ['\\cdot ', '^'], $unit) . '}';
                     $result['plain'] = $num . ' ' . $unit;

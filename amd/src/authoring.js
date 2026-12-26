@@ -22,26 +22,17 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Ajax from 'core/ajax';
 import Templates from 'core/templates';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {getString} from 'core/str';
 import {add as addToast} from 'core/toast';
 import {notifyFilterContentUpdated} from 'core_filters/events';
+import {request} from 'qtype_algebrapro/request';
 import * as PrtBuilder from 'qtype_algebrapro/prt_builder';
 
 /** @type {string} Session storage key for a template waiting for more answer box rows. */
 const PENDINGKEY = 'qtype_algebrapro_pendingtemplate';
-
-/**
- * Call a web service. core/ajax returns jQuery promises, which have no finally(): wrap them.
- *
- * @param {string} methodname
- * @param {Object} args
- * @returns {Promise}
- */
-const call = (methodname, args) => Promise.resolve(Ajax.call([{methodname, args}])[0]);
 
 /**
  * Read the HTML of an editor field, whatever editor is in use.
@@ -232,7 +223,7 @@ const setupSimulator = (config) => {
         try {
             const args = await collectDefinition(config.contextid);
             args.seed = Math.max(1, Math.min(1000, Number(seed.value) || 1));
-            const data = await call('qtype_algebrapro_preview_variant', args);
+            const data = await request('qtype_algebrapro_preview_variant', args);
             const {html, js} = await Templates.renderForPromise('qtype_algebrapro/simulator_result', {
                 seed: args.seed,
                 ok: data.ok,
@@ -289,7 +280,7 @@ const setupStressTest = (config) => {
         try {
             const args = await collectDefinition(config.contextid);
             args.numvariants = numvariants;
-            const data = await call('qtype_algebrapro_stress_test', args);
+            const data = await request('qtype_algebrapro_stress_test', args);
             const a = {passed: data.passed, total: data.total, checked: data.checked};
             const allpassed = data.passed === data.total;
             let text;

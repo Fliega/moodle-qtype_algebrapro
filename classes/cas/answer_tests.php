@@ -44,6 +44,9 @@ final class answer_tests {
     /** @var string[] Tests that take an option. */
     public const OPTIONTESTS = ['Diff', 'Int', 'NumRelative', 'NumAbsolute', 'SigFigs', 'Units', 'UnitsStrict'];
 
+    /** @var float Share of a value that is rounding noise: 1.05 is within 0.05 of 1, although 1.05 - 1 > 0.05 for a computer. */
+    private const ROUNDING = 1e-12;
+
     /**
      * A language string of the plugin, or its id outside Moodle.
      *
@@ -373,7 +376,8 @@ final class answer_tests {
             return new answer_test_result(false, 'AT' . $test . '_notnumber', 'notnumber');
         }
         $b = self::number($tans);
-        $ok = $test === 'NumRelative' ? abs($a - $b) <= $tol * abs($b) : abs($a - $b) <= $tol;
+        $limit = $test === 'NumRelative' ? $tol * abs($b) : $tol;
+        $ok = abs($a - $b) <= $limit + self::ROUNDING * max(abs($a), abs($b));
         return self::result($ok, $test);
     }
 
@@ -420,7 +424,7 @@ final class answer_tests {
         $tans ??= $env->evaluate($tansraw);
         $expected = self::number($tans);
         $value = self::number((new parser(false, []))->parse($literal));
-        $okvalue = abs($value - number::round_sigfigs($expected, $n)) <= 1e-9 * max(1.0, abs($expected));
+        $okvalue = abs($value - number::round_sigfigs($expected, $n)) <= 1e-9 * abs($expected);
         $okcount = $n >= $counts[0] && $n <= $counts[1];
         if (!$okcount) {
             return new answer_test_result(
@@ -454,7 +458,8 @@ final class answer_tests {
     ): answer_test_result {
         $tol = $options === '' ? $tolerance : (float)$options;
         try {
-            $s = unit_engine::quantity($sansraw);
+            // A decimal comma is only left here when the question accepts it: else the answer is not valid.
+            $s = unit_engine::quantity(unit_engine::decimal_points($sansraw));
         } catch (cas_exception $e) {
             return new answer_test_result(false, 'AT' . $test . '_badunits', 'unitsmissing');
         }
@@ -467,7 +472,7 @@ final class answer_tests {
                 unit_engine::describe($t[1])
             );
         }
-        $ok = abs($s[0] - $t[0]) <= $tol * max(abs($t[0]), 1e-300);
+        $ok = abs($s[0] - $t[0]) <= ($tol + self::ROUNDING) * max(abs($t[0]), 1e-300);
         if ($test === 'UnitsStrict' && preg_replace('/\s+/', '', $s[3]) !== preg_replace('/\s+/', '', $t[3])) {
             return new answer_test_result(
                 false,

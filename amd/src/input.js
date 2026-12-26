@@ -107,14 +107,15 @@ const setupInput = (wrapper, root) => {
             field.classList.remove('is-invalid');
             field.removeAttribute('aria-invalid');
         } else if (result.status === 'invalid') {
+            // The old preview goes at once: the message may take a moment, or never come without a connection.
+            show(ok, false);
+            show(preview, false);
             const message = await getString('err_' + result.code, 'qtype_algebrapro', result.a);
             if (field.value !== value) {
                 // The student kept typing while the string loaded.
                 return;
             }
             area.querySelector('.qap-error-text').textContent = message;
-            show(ok, false);
-            show(preview, false);
             show(error, true);
         } else {
             show(ok, false);
@@ -126,7 +127,7 @@ const setupInput = (wrapper, root) => {
     if (live) {
         field.addEventListener('input', () => {
             clearTimeout(timer);
-            timer = setTimeout(update, DELAY);
+            timer = setTimeout(() => update().catch(() => show(area.querySelector('.qap-error'), false)), DELAY);
         });
         // Mark the field invalid only when the student leaves it, so typing is not interrupted.
         field.addEventListener('blur', () => {

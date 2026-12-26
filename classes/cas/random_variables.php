@@ -136,10 +136,17 @@ final class random_variables {
      * @param environment $env
      * @param int|null $seed Seed for random functions, or null when random functions are not allowed.
      * @param string[] $studentvars Names of the student variables (cannot be assigned).
+     * @param string[] $drawn name => plain CAS text: values to keep for the statements that draw at random.
      * @return string[] Names assigned, in order.
      * @throws cas_exception With the line number in the parameter.
      */
-    public static function evaluate(string $text, environment $env, ?int $seed, array $studentvars): array {
+    public static function evaluate(
+        string $text,
+        environment $env,
+        ?int $seed,
+        array $studentvars,
+        array $drawn = []
+    ): array {
         $names = [];
         $env->set_random($seed === null ? null : new \Random\Randomizer(new \Random\Engine\Mt19937($seed)));
         try {
@@ -153,6 +160,9 @@ final class random_variables {
                     }
                     $value = $env->evaluate($st['expr']);
                     $env->set($st['name'], simplifier::simplify($value));
+                    if (isset($drawn[$st['name']]) && self::is_random($st['expr'])) {
+                        $env->set($st['name'], parser::parse_author($drawn[$st['name']], $env->function_names()));
+                    }
                     $names[] = $st['name'];
                 } catch (cas_exception $e) {
                     throw new cas_exception('instatement', ['line' => $st['line'], 'name' => $st['name'],
@@ -163,6 +173,16 @@ final class random_variables {
             $env->set_random(null);
         }
         return $names;
+    }
+
+    /**
+     * Does an expression draw at random?
+     *
+     * @param string $expression
+     * @return bool
+     */
+    private static function is_random(string $expression): bool {
+        return (bool)preg_match('/\b(?:' . implode('|', functions::RANDOM) . ')\s*\(/', $expression);
     }
 
     /**

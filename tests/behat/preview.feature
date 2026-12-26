@@ -30,6 +30,12 @@ Feature: Preview an AlgebraPro question
     When I am on the "Ableitung eines Polynoms" "core_question > preview" page logged in as teacher
     And I set the field "Answer ans1" to "6x - 1"
     Then I should see "Valid maths syntax"
+    And I set the field "Answer ans1" to "2x^2x"
+    And I should see "2*x^2*x"
+    And I set the field "Answer ans1" to "x = 2x + 1"
+    And I should see "x = 2*x + 1"
+    And I set the field "Answer ans1" to "\sqrt[3]{x} - \frac{1}{\frac{x}{2}}"
+    And I should see "x^(1/3) - 1/(x/2)"
     And I set the field "Answer ans1" to "sin x"
     And I should see "sin is a function. Put its argument in brackets"
     And I set the field "Answer ans1" to ""

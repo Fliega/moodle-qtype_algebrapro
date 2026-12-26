@@ -80,6 +80,36 @@ final class questiontype_test extends \advanced_testcase {
         $this->assertInstanceOf(\qtype_algebrapro_question::class, $question);
     }
 
+    /**
+     * The editing form shows the stored type and size of an answer box, and keeps the syntax hint of an imported question.
+     */
+    public function test_editing_form_shows_stored_answer_box(): void {
+        global $CFG, $DB, $PAGE;
+        require_once($CFG->dirroot . '/question/type/edit_question_form.php');
+        require_once($CFG->dirroot . '/question/type/algebrapro/edit_algebrapro_form.php');
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $id = $this->create('derivative')->id;
+        $inputs = json_decode($DB->get_field('qtype_algebrapro_options', 'inputs', ['questionid' => $id]), true);
+        $inputs[0] = ['type' => 'matrix', 'size' => 35, 'hint' => 'a*x + b'] + $inputs[0];
+        $DB->set_field('qtype_algebrapro_options', 'inputs', json_encode($inputs), ['questionid' => $id]);
+        \question_bank::notify_question_edited($id);
+        $question = \question_bank::load_question_data($id);
+        $category = $DB->get_record('question_categories', ['id' => $question->category]);
+        $question->formoptions = (object)['canedit' => true, 'canmove' => true, 'cansaveasnew' => true, 'repeatelements' => true];
+        $question->contextid = $category->contextid;
+        $question->beingcopied = false;
+        $PAGE->set_url('/question/bank/editquestion/question.php');
+        \question_bank::get_qtype('algebrapro')->set_default_options($question);
+        $contexts = new \core_question\local\bank\question_edit_contexts(\context::instance_by_id($category->contextid));
+        $form = new \qtype_algebrapro_edit_form(new \moodle_url('/'), $question, $category, $contexts, true);
+        $form->set_data($question);
+        $html = $form->render();
+        $this->assertMatchesRegularExpression('/<input[^>]*name="inputhint\[0\]"[^>]*value="a\*x \+ b"/', $html);
+        $this->assertMatchesRegularExpression('/<input[^>]*name="inputsize\[0\]"[^>]*value="35"/', $html);
+        $this->assertMatchesRegularExpression('/<option value="matrix"[^>]* selected/', $html);
+    }
+
     public function test_every_answer_has_a_declared_response_class(): void {
         $this->resetAfterTest();
         $this->setAdminUser();

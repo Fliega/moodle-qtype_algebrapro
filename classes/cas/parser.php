@@ -199,7 +199,7 @@ final class parser {
                 $i++;
                 continue;
             }
-            throw new cas_exception('badchar', $c);
+            throw new cas_exception('badchar', mb_substr(mb_strcut($text, $i), 0, 1));
         }
         return $this->split_words($tokens);
     }

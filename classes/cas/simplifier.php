@@ -37,6 +37,9 @@ namespace qtype_algebrapro\cas;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class simplifier {
+    /** @var string[] Functions with zeros at arguments that are not zero, where a tiny result is rounding noise. */
+    private const ROOTFUNCTIONS = ['sin', 'cos', 'tan', 'cot', 'ln', 'log', 'log10', 'acos', 'acosh'];
+
     /**
      * Simplify a tree.
      *
@@ -175,7 +178,11 @@ final class simplifier {
                 return $r;
             }
         }
-        return self::cval($a) + self::cval($b);
+        $x = self::cval($a);
+        $y = self::cval($b);
+        $sum = $x + $y;
+        // What is left of 0.1 + 0.2 - 0.3 is rounding noise.
+        return abs($sum) <= 4 * PHP_FLOAT_EPSILON * max(abs($x), abs($y)) ? 0.0 : $sum;
     }
 
     /**
@@ -428,7 +435,7 @@ final class simplifier {
                 // Exact roots, such as the square root of 4 or the cube root of 8/27.
                 $n = $b[0] ** $ev;
                 $d = $b[1] ** $ev;
-                if (abs($n - round($n)) < 1e-9 && abs($d - round($d)) < 1e-9) {
+                if (round($n) >= 1 && round($d) >= 1 && abs($n - round($n)) < 1e-9 && abs($d - round($d)) < 1e-9) {
                     $r = number::rat(round($n), round($d));
                     if ($r !== null) {
                         return self::cnode($r);
@@ -484,7 +491,10 @@ final class simplifier {
             $values[] = $v;
         }
         $v = functions::evaluate($node->value, $values);
-        if (is_finite($v) && abs($v - round($v)) < 1e-12 && abs($v) < 1e12) {
+        // Close to zero, only sin(pi) and the like are rounding noise; exp(-30), sqrt(10^-26) and sin(10^-13) are values.
+        $small = $v != 0.0 && round($v) == 0.0
+            && (!in_array($node->value, self::ROOTFUNCTIONS, true) || abs($values[0]) < 1e-6);
+        if (is_finite($v) && abs($v - round($v)) < 1e-12 && abs($v) < 1e12 && !$small) {
             return self::cnode([round($v) + 0.0, 1.0]);
         }
         if ($node->value === 'sigfigs' || $node->value === 'round') {

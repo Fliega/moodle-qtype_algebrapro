@@ -125,6 +125,48 @@ final class question_test extends \advanced_testcase {
         $this->assertSame($a, \qtype_algebrapro\cas\printer::plain($q2->get_variable('a')));
     }
 
+    /**
+     * A regrade after a correction keeps the random numbers and calculates the rest again.
+     */
+    public function test_regrade_with_corrected_variables(): void {
+        $old = \test_question_maker::make_question('algebrapro', 'chainrule');
+        $old->randomvars = "a = rand(2, 9)\nf = sin(a*x^2)\ndf = diff(f, x) + 1";
+        $step = new question_attempt_step();
+        $old->start_attempt($step, 4);
+        $a = $step->get_qt_var('_var_a');
+
+        // The same text leaves everything as it was.
+        $same = \test_question_maker::make_question('algebrapro', 'chainrule');
+        $same->randomvars = $old->randomvars;
+        $this->assertSame($step->get_qt_data(), $same->update_attempt_state_data_for_new_version($step, $old));
+
+        $new = \test_question_maker::make_question('algebrapro', 'chainrule');
+        $new->randomvars = "k = rand(1, 3)\na = rand(2, 9)\nf = sin(a*x^2)\ndf = diff(f, x)";
+        $data = $new->update_attempt_state_data_for_new_version($step, $old);
+        $this->assertSame($a, $data['_var_a']);
+        $this->assertArrayHasKey('_var_k', $data);
+        $this->assertSame($step->get_qt_var('_seed'), $data['_seed']);
+        $new->apply_attempt_state(new question_attempt_step($data));
+        $this->assertSame(1.0, round($new->grade_response(['ans1' => "2*$a*x*cos($a*x^2)"])[0], 7));
+
+        // Variables with a mistake in the new version leave the stored values alone.
+        $new->randomvars = "a = rand(2, 9)\ndf = diff(";
+        $this->assertSame($step->get_qt_data(), $new->update_attempt_state_data_for_new_version($step, $old));
+    }
+
+    public function test_regrade_with_renamed_answer_box(): void {
+        $old = \test_question_maker::make_question('algebrapro', 'twoparts');
+        $new = \test_question_maker::make_question('algebrapro', 'twoparts');
+        $this->assertNull($new->validate_can_regrade_with_other_version($old));
+        array_pop($new->inputs);
+        $this->assertNull($new->validate_can_regrade_with_other_version($old));
+        $new->inputs[0]['name'] = 'slope';
+        $this->assertSame(
+            get_string('cannotregraderenamed', 'qtype_algebrapro'),
+            $new->validate_can_regrade_with_other_version($old)
+        );
+    }
+
     public function test_summaries(): void {
         $q = $this->started('twoparts');
         $this->assertSame('ans1: 3; ans2: -1', $q->summarise_response(['ans1' => '3', 'ans2' => '-1']));

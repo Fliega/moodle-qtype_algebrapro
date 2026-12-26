@@ -143,12 +143,13 @@ class qtype_algebrapro_edit_form extends question_edit_form {
             $group,
             null,
             false
-        )];
+        ), $mform->createElement('hidden', 'inputhint', '')];
         $repeatoptions = [
             'inputname' => ['type' => PARAM_ALPHANUMEXT],
             'inputtype' => ['type' => PARAM_ALPHA, 'default' => 'algebraic'],
             'inputmodel' => ['type' => PARAM_RAW_TRIMMED],
             'inputsize' => ['type' => PARAM_INT, 'default' => 20],
+            'inputhint' => ['type' => PARAM_RAW_TRIMMED],
             'inputgroup' => ['helpbutton' => ['inputgroup', 'qtype_algebrapro']],
         ];
         $this->repeat_elements(
@@ -250,10 +251,14 @@ class qtype_algebrapro_edit_form extends question_edit_form {
             JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION
         );
         foreach (definition::decode_inputs($options->inputs) as $i => $input) {
+            // The defaults of the repeated rows are stored as "inputtype[0]", which would win over the values set here.
+            unset($this->_form->_defaultValues["inputtype[$i]"], $this->_form->_defaultValues["inputsize[$i]"]);
             $question->inputname[$i] = $input['name'];
             $question->inputtype[$i] = $input['type'];
             $question->inputmodel[$i] = $input['model'];
             $question->inputsize[$i] = $input['size'];
+            // The syntax hint of an imported question has no field of its own, but must not get lost.
+            $question->inputhint[$i] = $input['hint'];
         }
         return $question;
     }

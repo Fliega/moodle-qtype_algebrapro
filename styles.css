@@ -26,6 +26,19 @@
     --qap-soft-bg: var(--bs-tertiary-bg);
 }
 
+[data-bs-theme="dark"] .qap-input,
+[data-bs-theme="dark"] .qap-validation,
+[data-bs-theme="dark"] .qap-keypad,
+[data-bs-theme="dark"] .qap-surface,
+[data-bs-theme="dark"] .qap-prt-builder,
+[data-bs-theme="dark"] .qap-simulator,
+[data-bs-theme="dark"] .qap-stress,
+[data-bs-theme="dark"] .qap-matrix-builder {
+    --qap-accent: #b9b1f5;
+    --qap-accent-bg: rgba(185, 177, 245, 0.12);
+    --qap-accent-border: rgba(185, 177, 245, 0.4);
+}
+
 /* Student answer box. */
 .qap-input .qap-field {
     font-family: var(--bs-font-monospace);
@@ -100,7 +113,9 @@
 }
 
 .qap-validation .qap-math {
-    overflow-x: auto;
+    /* Formulas are a few pixels taller than their line: this is no reason for a vertical scroll bar. */
+    overflow: auto hidden;
+    padding-block: 0.4rem;
 }
 
 .qap-validation .qap-label {

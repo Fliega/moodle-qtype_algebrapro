@@ -49,9 +49,12 @@ final class number {
         if (self::is_int($value) && abs($value) < 1e15) {
             return sprintf('%.0f', $value);
         }
-        $out = rtrim(rtrim(sprintf('%.12F', $value), '0'), '.');
-        if ($out === '' || $out === '-0' || $out === '0') {
-            // Very small numbers: use scientific notation in CAS syntax.
+        // Not more than 15 digits: the next ones are rounding noise, such as 123456.100000000006.
+        $decimals = max(0, min(12, 14 - (int)floor(log10(abs($value)))));
+        $out = sprintf('%.' . $decimals . 'F', $value);
+        $out = $decimals > 0 ? rtrim(rtrim($out, '0'), '.') : $out;
+        if (abs((float)$out - $value) > 1e-8 * abs($value)) {
+            // Small numbers that would lose digits: use scientific notation in CAS syntax.
             $out = str_replace('E', '*10^', sprintf('%.10G', $value));
             $out = preg_replace('/\.?0+\*10/', '*10', $out);
             $out = str_replace('^+', '^', $out);

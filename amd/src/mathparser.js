@@ -78,52 +78,172 @@ const functionName = (name) => {
     return FUNCTIONS[n] ? n : null;
 };
 
+/** @type {Object<string, string>} Characters that stand for plain syntax, as in the server normaliser. */
+const UNICODE = {
+    '\u2212': '-', '\u2013': '-', '\u2014': '-', '\u00D7': '*', '\u00B7': '*', '\u22C5': '*', '\u2217': '*',
+    '\u00F7': '/', '\u2215': '/', '\u03C0': 'pi', '\u221E': 'inf', '\u00B2': '^2', '\u00B3': '^3', '\u00B9': '^1',
+    '\u2070': '^0', '\u2074': '^4', '\u2075': '^5', '\u2076': '^6', '\u00A0': ' ', '\u2009': ' ', '\u202F': ' ',
+    '\u2061': '', '\u2062': '*', '\u221A(': 'sqrt(', '\uFF08': '(', '\uFF09': ')', '\uFF0C': ',',
+};
+
 /**
- * Same clean-up as the server normaliser: unicode operators, simple LaTeX, decimal commas.
+ * Position of the bracket that closes the one at a position, or -1.
+ *
+ * @param {string} t
+ * @param {number} pos Position of the opening bracket.
+ * @param {string} open
+ * @param {string} close
+ * @returns {number}
+ */
+const closing = (t, pos, open, close) => {
+    let depth = 0;
+    for (let i = pos; i < t.length; i++) {
+        if (t[i] === open) {
+            depth++;
+        } else if (t[i] === close && --depth === 0) {
+            return i;
+        }
+    }
+    return -1;
+};
+
+/**
+ * Replace the first fraction whose braces are complete.
+ *
+ * @param {string} t
+ * @returns {string}
+ */
+const replaceFraction = (t) => {
+    const m = /\\[dt]?frac\s*\{/.exec(t);
+    if (!m) {
+        return t;
+    }
+    const a = m.index + m[0].length - 1;
+    const aEnd = closing(t, a, '{', '}');
+    if (aEnd < 0) {
+        return t;
+    }
+    let b = aEnd + 1;
+    while (t[b] === ' ') {
+        b++;
+    }
+    const bEnd = t[b] === '{' ? closing(t, b, '{', '}') : -1;
+    if (bEnd < 0) {
+        return t;
+    }
+    return t.slice(0, m.index) + '((' + t.slice(a + 1, aEnd) + ')/(' + t.slice(b + 1, bEnd) + '))' + t.slice(bEnd + 1);
+};
+
+/**
+ * Replace the first root whose braces are complete.
+ *
+ * @param {string} t
+ * @returns {string}
+ */
+const replaceRoot = (t) => {
+    const m = /\\sqrt\s*(\[[^\]]*\])?\s*\{/.exec(t);
+    if (!m) {
+        return t;
+    }
+    const a = m.index + m[0].length - 1;
+    const end = closing(t, a, '{', '}');
+    if (end < 0) {
+        return t;
+    }
+    const index = (m[1] || '').replace(/^[[\] ]+|[[\] ]+$/g, '');
+    const inner = t.slice(a + 1, end);
+    const root = index === '' ? 'sqrt(' + inner + ')' : '((' + inner + ')^(1/(' + index + ')))';
+    return t.slice(0, m.index) + root + t.slice(end + 1);
+};
+
+/**
+ * Translate common LaTeX into plain syntax.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+const fromLatex = (text) => {
+    let t = text.replace(/^\s*(?:\$\$?|\\\(|\\\[)(.*?)(?:\$\$?|\\\)|\\\])\s*$/s, '$1');
+    t = t.replace(/\\(left|right|big|Big|displaystyle)/g, '');
+    t = t.replace(/\\(cdot|times|ast)/g, '*').replace(/\\div/g, '/');
+    t = t.replace(/\\[,;:! ]/g, ' ');
+    t = t.replace(/\\(?:mathrm|operatorname|text|mathit)\s*\{([^{}]*)\}/g, '$1');
+    t = t.replace(/infty/g, 'inf');
+    // Fractions and roots can be nested: one is replaced at a time.
+    for (let guard = 0; guard < 50; guard++) {
+        const before = t;
+        t = replaceFraction(t);
+        t = t === before ? replaceRoot(t) : t;
+        if (t === before) {
+            break;
+        }
+    }
+    return t.replace(/\\([a-zA-Z]+)/g, '$1').replace(/\{/g, '(').replace(/\}/g, ')');
+};
+
+/**
+ * Replace decimal commas, except between list items and function arguments.
+ *
+ * @param {string} t
+ * @returns {string}
+ */
+const decimalCommas = (t) => {
+    const stack = [];
+    let out = '';
+    for (let i = 0; i < t.length; i++) {
+        const c = t[i];
+        if (c === '(' || c === '[') {
+            stack.push(c === '[' || /[A-Za-z0-9_]/.test(t[i - 1] || '') ? 'args' : 'group');
+        } else if (c === ')' || c === ']') {
+            stack.pop();
+        }
+        const decimal = c === ',' && /\d/.test(t[i - 1] || '') && /\d/.test(t[i + 1] || '')
+            && (stack.length === 0 || stack[stack.length - 1] === 'group');
+        out += decimal ? '.' : c;
+    }
+    return out;
+};
+
+/**
+ * Rewrite sin^2(x) as (sin(x))^2 and sin^-1(x) as asin(x).
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+const functionPowers = (text) => {
+    let t = text.replace(/\b(sin|cos|tan|sinh|cosh|tanh)\s*\^\s*\(?\s*-\s*1\s*\)?\s*(?=\()/g, 'a$1');
+    for (let guard = 0; guard < 20; guard++) {
+        const m = /\b(sin|cos|tan|sec|csc|cot|sinh|cosh|tanh|ln|log)\s*\^\s*(\(\s*\d+\s*\)|\d+)\s*\(/.exec(t);
+        if (!m) {
+            break;
+        }
+        const open = m.index + m[0].length - 1;
+        const end = closing(t, open, '(', ')');
+        if (end < 0) {
+            break;
+        }
+        t = t.slice(0, m.index) + '(' + m[1] + t.slice(open, end + 1) + ')^' + m[2].replace(/[() ]/g, '') + t.slice(end + 1);
+    }
+    return t;
+};
+
+/**
+ * Same clean-up as the server normaliser: unicode operators, simple LaTeX, decimal commas, powers of functions.
  *
  * @param {string} text
  * @param {boolean} decimalComma
  * @returns {string}
  */
 export const normalise = (text, decimalComma) => {
-    let t = String(text).replace(/[\r\n\t]/g, ' ');
-    t = t.replace(/^\s*(?:\$\$?|\\\(|\\\[)(.*?)(?:\$\$?|\\\)|\\\])\s*$/s, '$1');
-    t = t.replace(/\\(left|right|big|Big|displaystyle)/g, '');
-    t = t.replace(/\\(cdot|times|ast)/g, '*').replace(/\\div/g, '/');
-    t = t.replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '($1)/($2)');
-    t = t.replace(/\\sqrt\s*\{([^{}]*)\}/g, 'sqrt($1)');
-    t = t.replace(/\\[,;:! ]/g, ' ');
-    t = t.replace(/\\(?:mathrm|operatorname|text|mathit)\s*\{([^{}]*)\}/g, '$1');
-    t = t.replace(/\\infty/g, 'inf').replace(/\\([a-zA-Z]+)/g, '$1');
-    t = t.replace(/[{]/g, '(').replace(/[}]/g, ')');
-    const map = {
-        '×': '*', '·': '*', '⋅': '*', '∗': '*', '÷': '/', '−': '-', '–': '-',
-        '²': '^2', '³': '^3', 'π': 'pi', '∞': 'inf', '√': 'sqrt',
-    };
-    t = t.replace(/[×·⋅∗÷−–²³π∞√]/g, (c) => map[c]);
-    t = t.replace(/\*\*/g, '^');
-    if (decimalComma) {
-        // A comma between digits is a decimal comma, except inside lists and function arguments.
-        const stack = [];
-        let out = '';
-        for (let i = 0; i < t.length; i++) {
-            const c = t[i];
-            if (c === '(' || c === '[') {
-                const before = out.replace(/\s+$/, '');
-                stack.push(c === '[' || /[A-Za-z0-9_]$/.test(before) ? 'args' : 'group');
-            } else if (c === ')' || c === ']') {
-                stack.pop();
-            }
-            if (c === ',' && /\d/.test(t[i - 1] || '') && /\d/.test(t[i + 1] || '')
-                    && (stack.length === 0 || stack[stack.length - 1] === 'group')) {
-                out += '.';
-            } else {
-                out += c;
-            }
-        }
-        t = out;
+    let t = String(text).replace(/\u221A\(|[\u0080-\uFFFF]/g, (c) => (UNICODE[c] === undefined ? c : UNICODE[c]));
+    t = t.replace(/[\r\n\t]/g, ' ');
+    if (/[\\${]/.test(t)) {
+        t = fromLatex(t);
     }
-    return t.replace(/\s+/g, ' ').trim();
+    if (decimalComma) {
+        t = decimalCommas(t);
+    }
+    return functionPowers(t).replace(/\s+/g, ' ').trim();
 };
 
 /**
@@ -160,7 +280,7 @@ const checkBrackets = (t) => {
  */
 const tokenise = (t) => {
     const tokens = [];
-    const re = /\s*(?:(\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+)|([A-Za-z_][A-Za-z0-9_]*)|([-+*/^(),[\]]))/y;
+    const re = /(?:((?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+(?![A-Za-z_]))?)|%?([A-Za-z_][A-Za-z0-9_]*)|(\*\*|[-+*/^(),=[\]]))/y;
     let pos = 0;
     while (pos < t.length) {
         if (/\s/.test(t[pos])) {
@@ -170,14 +290,14 @@ const tokenise = (t) => {
         re.lastIndex = pos;
         const m = re.exec(t);
         if (!m) {
-            throw new ParseError('badchar', t[pos]);
+            throw new ParseError('badchar', String.fromCodePoint(t.codePointAt(pos)));
         }
         if (m[1] !== undefined) {
             tokens.push({type: 'num', value: m[1]});
         } else if (m[2] !== undefined) {
             tokens.push({type: 'id', value: m[2]});
         } else {
-            tokens.push({type: 'op', value: m[3]});
+            tokens.push({type: 'op', value: m[3] === '**' ? '^' : m[3]});
         }
         pos = re.lastIndex;
     }
@@ -193,10 +313,72 @@ class Parser {
      * @param {string[]} variables Allowed variable names.
      */
     constructor(tokens, variables) {
-        this.tokens = tokens;
+        this.variables = variables;
+        this.tokens = this.splitWords(tokens);
         this.pos = 0;
         this.depth = 0;
-        this.variables = variables;
+    }
+
+    /**
+     * Split words such as "xy" or "xsin" into tokens of their own, so that 2xy^2 is 2*x*y^2.
+     *
+     * @param {Array} tokens
+     * @returns {Array}
+     */
+    splitWords(tokens) {
+        const out = [];
+        tokens.forEach((token, i) => {
+            const next = tokens[i + 1];
+            const call = next !== undefined && next.type === 'op' && next.value === '(';
+            const name = token.value;
+            if (token.type !== 'id' || this.isKnown(name) || (call && functionName(name))) {
+                out.push(token);
+                return;
+            }
+            const parts = this.split(name, call);
+            if (!parts) {
+                const m = /^([A-Za-z]+)(\d+)$/.exec(name);
+                if (m && this.isKnown(m[1])) {
+                    throw new ParseError('digitafter', {name: m[1], digits: m[2]});
+                }
+                if (functionName(name)) {
+                    throw new ParseError('needbrackets', name);
+                }
+                throw new ParseError('unknownname', {name: name, allowed: this.variables.join(', ') || '-'});
+            }
+            parts.forEach((part) => out.push({type: 'id', value: part}));
+        });
+        return out;
+    }
+
+    /**
+     * Split a word into the smallest number of known names, ending with a function name before a bracket.
+     *
+     * @param {string} word
+     * @param {boolean} call Whether an opening bracket follows.
+     * @returns {string[]|null}
+     */
+    split(word, call) {
+        const best = [[]];
+        for (let i = 0; i < word.length; i++) {
+            for (let j = i + 1; best[i] && j <= word.length; j++) {
+                const part = word.slice(i, j);
+                const known = this.isKnown(part) || (call && j === word.length && functionName(part));
+                if (known && (!best[j] || best[j].length > best[i].length + 1)) {
+                    best[j] = [...best[i], part];
+                }
+            }
+        }
+        return best[word.length] || null;
+    }
+
+    /**
+     * Track the depth of nesting, with the same limit as the server.
+     */
+    enter() {
+        if (++this.depth > MAXDEPTH) {
+            throw new ParseError('toodeep');
+        }
     }
 
     /**
@@ -233,7 +415,7 @@ class Parser {
         if (!this.tokens.length) {
             throw new ParseError('empty');
         }
-        const node = this.parseSum();
+        const node = this.parseEquation();
         const t = this.peek();
         if (t) {
             throw new ParseError('unexpected', t.value);
@@ -242,37 +424,31 @@ class Parser {
     }
 
     /**
+     * An equation or a plain expression.
+     *
+     * @returns {Object}
+     */
+    parseEquation() {
+        const left = this.parseSum();
+        if (!this.isOp('=')) {
+            return left;
+        }
+        this.pos++;
+        return {type: 'eq', args: [left, this.parseSum()]};
+    }
+
+    /**
      * @returns {Object}
      */
     parseSum() {
-        if (++this.depth > MAXDEPTH) {
-            throw new ParseError('toodeep');
-        }
         let left = this.parseProduct();
         while (this.isOp('+') || this.isOp('-')) {
             const op = this.peek().value;
             this.pos++;
-            this.requireOperand(op);
             const right = this.parseProduct();
             left = {type: op === '+' ? 'add' : 'sub', args: [left, right]};
         }
-        this.depth--;
         return left;
-    }
-
-    /**
-     * Throw "missingoperand" when an operator is not followed by something to work on.
-     *
-     * @param {string} op
-     */
-    requireOperand(op) {
-        const t = this.peek();
-        if (!t) {
-            throw new ParseError('unexpectedend');
-        }
-        if (t.type === 'op' && [')', ']', ',', '*', '/', '^'].includes(t.value)) {
-            throw new ParseError('missingoperand', op);
-        }
     }
 
     /**
@@ -283,7 +459,7 @@ class Parser {
         if (t === undefined) {
             return false;
         }
-        return t.type === 'num' || t.type === 'id' || (t.type === 'op' && (t.value === '(' || t.value === '['));
+        return t.type === 'num' || t.type === 'id' || (t.type === 'op' && t.value === '(');
     }
 
     /**
@@ -295,15 +471,15 @@ class Parser {
             if (this.isOp('*') || this.isOp('/')) {
                 const op = this.peek().value;
                 this.pos++;
-                this.requireOperand(op);
-                const right = this.parseUnary();
+                    const right = this.parseUnary();
                 left = {type: op === '*' ? 'mul' : 'div', args: [left, right]};
             } else if (this.startsFactor()) {
                 const next = this.peek();
-                if (next.type === 'num' && (left.type === 'num' || (left.type === 'pow' && left.args[1].type === 'num'))) {
-                    throw new ParseError('twonumbers', this.tokens[this.pos - 1].value + ' ' + next.value);
+                const previous = this.tokens[this.pos - 1];
+                if (next.type === 'num' && previous.type === 'num') {
+                    throw new ParseError('twonumbers', previous.value + ' ' + next.value);
                 }
-                left = chain(left, this.parsePower());
+                left = {type: 'mul', args: [left, this.parsePower()]};
             } else {
                 return left;
             }
@@ -314,17 +490,15 @@ class Parser {
      * @returns {Object}
      */
     parseUnary() {
-        if (this.isOp('-')) {
-            this.pos++;
-            this.requireOperand('-');
-            return {type: 'neg', args: [this.parseUnary()]};
+        if (!this.isOp('-') && !this.isOp('+')) {
+            return this.parsePower();
         }
-        if (this.isOp('+')) {
-            this.pos++;
-            this.requireOperand('+');
-            return this.parseUnary();
-        }
-        return this.parsePower();
+        const op = this.peek().value;
+        this.pos++;
+        this.enter();
+        const arg = this.parseUnary();
+        this.depth--;
+        return op === '-' ? {type: 'neg', args: [arg]} : arg;
     }
 
     /**
@@ -334,8 +508,9 @@ class Parser {
         const base = this.parsePrimary();
         if (this.isOp('^')) {
             this.pos++;
-            this.requireOperand('^');
+            this.enter();
             const exponent = this.parseUnary();
+            this.depth--;
             return {type: 'pow', args: [base, exponent]};
         }
         return base;
@@ -345,6 +520,16 @@ class Parser {
      * @returns {Object}
      */
     parsePrimary() {
+        this.enter();
+        const node = this.parseAtom();
+        this.depth--;
+        return node;
+    }
+
+    /**
+     * @returns {Object}
+     */
+    parseAtom() {
         const t = this.peek();
         if (!t) {
             throw new ParseError('unexpectedend');
@@ -359,22 +544,13 @@ class Parser {
         }
         if (t.value === '(') {
             this.pos++;
-            const inner = this.parseSum();
+            const inner = this.parseEquation();
             this.expect(')');
             return {type: 'group', args: [inner]};
         }
         if (t.value === '[') {
             this.pos++;
-            const items = [];
-            if (!this.isOp(']')) {
-                items.push(this.parseSum());
-                while (this.isOp(',')) {
-                    this.pos++;
-                    items.push(this.parseSum());
-                }
-            }
-            this.expect(']');
-            return {type: 'list', args: items};
+            return {type: 'list', args: this.parseArguments(']')};
         }
         if (['*', '/', '^'].includes(t.value)) {
             throw new ParseError('missingoperand', t.value);
@@ -383,63 +559,26 @@ class Parser {
     }
 
     /**
-     * A name: function call, constant, variable or several variables written together.
+     * A name: function call, constant or variable.
      *
      * @param {string} name
      * @returns {Object}
      */
     parseName(name) {
         const fn = functionName(name);
-        if (fn) {
-            // Allow sin^2(x) as (sin(x))^2 and sin^-1(x) as asin(x).
-            let power = null;
-            if (this.isOp('^')) {
-                const t1 = this.tokens[this.pos + 1];
-                const t2 = this.tokens[this.pos + 2];
-                const t3 = this.tokens[this.pos + 3];
-                if (t1 && t1.type === 'num' && t2 && t2.value === '(') {
-                    power = t1.value;
-                    this.pos += 2;
-                } else if (t1 && t1.value === '-' && t2 && t2.value === '1' && t3 && t3.value === '(') {
-                    power = '-1';
-                    this.pos += 3;
-                }
+        if (fn && this.isOp('(')) {
+            this.pos++;
+            const args = this.parseArguments(')');
+            const [min, max] = FUNCTIONS[fn];
+            if (args.length < min || args.length > max) {
+                throw new ParseError('arity', {name: fn, count: args.length});
             }
-            if (!this.isOp('(')) {
-                throw new ParseError('needbrackets', name);
-            }
-            const call = this.parseCall(fn);
-            if (power === '-1' && ['sin', 'cos', 'tan'].includes(fn)) {
-                return {type: 'func', name: 'a' + fn, args: call.args};
-            }
-            return power ? {type: 'pow', args: [call, {type: 'num', value: power}]} : call;
+            return {type: 'func', name: fn, args: args};
         }
-        if (this.isKnown(name)) {
-            return {type: 'sym', value: name};
+        if (fn && !this.variables.includes(name)) {
+            throw new ParseError('needbrackets', name);
         }
-        const m = /^([A-Za-z]+)(\d+)$/.exec(name);
-        if (m && this.isKnown(m[1])) {
-            throw new ParseError('digitafter', {name: m[1], digits: m[2]});
-        }
-        // Several known names written together, such as xy or xsin(x).
-        const parts = this.split(name);
-        if (parts) {
-            let node = null;
-            parts.forEach((part, i) => {
-                let factor;
-                if (i === parts.length - 1 && functionName(part)) {
-                    if (!this.isOp('(')) {
-                        throw new ParseError('needbrackets', part);
-                    }
-                    factor = this.parseCall(functionName(part));
-                } else {
-                    factor = {type: 'sym', value: part};
-                }
-                node = node ? {type: 'mul', args: [node, factor], implicit: true} : factor;
-            });
-            return node;
-        }
-        throw new ParseError('unknownname', {name: name, allowed: this.variables.join(', ') || '-'});
+        return {type: 'sym', value: name};
     }
 
     /**
@@ -451,69 +590,27 @@ class Parser {
     }
 
     /**
-     * Split a name into known variables and constants, ending with an optional function name.
+     * List items or function arguments up to the closing bracket.
      *
-     * @param {string} name
-     * @returns {string[]|null}
+     * @param {string} close
+     * @returns {Object[]}
      */
-    split(name) {
-        if (name === '') {
-            return [];
-        }
-        if (functionName(name) && this.isOp('(')) {
-            return [name];
-        }
-        const candidates = [...this.variables, ...CONSTANTS].sort((a, b) => b.length - a.length);
-        for (const c of candidates) {
-            if (c && name.startsWith(c)) {
-                const rest = this.split(name.slice(c.length));
-                if (rest) {
-                    return [c, ...rest];
-                }
-            }
-        }
-        return null;
-    }
-
-    /**
-     * @param {string} fn Canonical function name.
-     * @returns {Object}
-     */
-    parseCall(fn) {
-        this.expect('(');
+    parseArguments(close) {
         const args = [];
-        if (!this.isOp(')')) {
-            args.push(this.parseSum());
+        if (!this.isOp(close)) {
+            args.push(this.parseEquation());
             while (this.isOp(',')) {
                 this.pos++;
-                args.push(this.parseSum());
+                args.push(this.parseEquation());
             }
         }
-        this.expect(')');
-        const [min, max] = FUNCTIONS[fn];
-        if (args.length < min || args.length > max) {
-            throw new ParseError('arity', {name: fn, count: args.length});
-        }
-        return {type: 'func', name: fn, args: args};
+        this.expect(close);
+        return args;
     }
 }
 
-/**
- * Implicit product of two factors, keeping products left-associative so that 2xy prints as 2*x*y.
- *
- * @param {Object} left
- * @param {Object} right
- * @returns {Object}
- */
-const chain = (left, right) => {
-    if (right.type === 'mul' && right.implicit) {
-        return {type: 'mul', args: [chain(left, right.args[0]), right.args[1]], implicit: true};
-    }
-    return {type: 'mul', args: [left, right], implicit: true};
-};
-
 /** Precedence levels for printing. */
-const PREC = {add: 1, sub: 1, neg: 2, mul: 3, div: 3, pow: 4, atom: 5};
+const PREC = {eq: 0, add: 1, sub: 1, neg: 2, mul: 3, div: 3, pow: 4, atom: 5};
 
 /**
  * @param {Object} n
@@ -550,6 +647,8 @@ export const toPlain = (node) => {
         case 'num':
         case 'sym':
             return n.value;
+        case 'eq':
+            return toPlain(n.args[0]) + ' = ' + toPlain(n.args[1]);
         case 'add':
             return toPlain(n.args[0]) + ' + ' + wrap(n.args[1], PREC.neg);
         case 'sub':
@@ -557,9 +656,9 @@ export const toPlain = (node) => {
         case 'neg':
             return '-' + wrap(n.args[0], PREC.mul);
         case 'mul':
-            return wrap(n.args[0], PREC.mul) + '*' + wrap(n.args[1], PREC.pow);
+            return wrap(n.args[0], PREC.neg) + '*' + wrap(n.args[1], PREC.pow);
         case 'div':
-            return wrap(n.args[0], PREC.mul) + '/' + wrap(n.args[1], PREC.pow);
+            return wrap(n.args[0], PREC.neg) + '/' + wrap(n.args[1], PREC.pow);
         case 'pow':
             return wrap(n.args[0], PREC.atom) + '^' + wrap(n.args[1], PREC.atom);
         case 'func':
@@ -618,12 +717,16 @@ export const isMatrix = (n) => {
 export const toLatex = (node) => {
     const n = strip(node);
     const paren = (s) => '\\left(' + s + '\\right)';
-    const wrap = (child, min) => (prec(child) < min ? paren(toLatex(child)) : toLatex(child));
+    const scientific = (child) => child.type === 'num' && /e/i.test(child.value);
+    const wrap = (child, min) => ((scientific(strip(child)) ? PREC.mul : prec(child)) < min
+        ? paren(toLatex(child)) : toLatex(child));
     switch (n.type) {
         case 'num':
-            return n.value;
+            return n.value.replace(/e\+?(-?\d+)$/i, ' \\times 10^{$1}');
         case 'sym':
             return latexSymbol(n.value);
+        case 'eq':
+            return toLatex(n.args[0]) + ' = ' + toLatex(n.args[1]);
         case 'add':
             return toLatex(n.args[0]) + ' + ' + wrap(n.args[1], PREC.neg);
         case 'sub':
@@ -631,7 +734,7 @@ export const toLatex = (node) => {
         case 'neg':
             return '-' + wrap(n.args[0], PREC.mul);
         case 'mul': {
-            const left = wrap(n.args[0], PREC.mul);
+            const left = wrap(n.args[0], PREC.neg);
             const right = wrap(n.args[1], PREC.pow);
             // Juxtapose unless the right factor starts with a digit (2 \cdot 3, x \cdot 2).
             const rightNode = strip(n.args[1]);
@@ -666,7 +769,11 @@ export const toLatex = (node) => {
             if (n.name === 'log' && args.length === 2) {
                 return '\\log_{' + args[1] + '}' + paren(args[0]);
             }
-            const known = ['sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'sinh', 'cosh', 'tanh', 'ln', 'log'];
+            if (n.name === 'log') {
+                // The logarithm without a base is the natural one.
+                return '\\ln' + paren(args[0]);
+            }
+            const known = ['sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'sinh', 'cosh', 'tanh', 'ln'];
             const head = known.includes(n.name) ? '\\' + n.name : '\\operatorname{' + n.name + '}';
             return head + paren(args.join(', '));
         }
@@ -681,16 +788,88 @@ export const toLatex = (node) => {
     }
 };
 
+/** @type {string[]} Units that take SI prefixes, as in the unit engine of the server. */
+const PREFIXABLE = ['m', 'g', 's', 'A', 'K', 'mol', 'cd', 'N', 'J', 'W', 'Pa', 'V', 'C', 'Hz', 'ohm', 'F', 'T', 'Wb', 'H', 'S',
+    'L', 'l', 'eV', 'bar'];
+
+/** @type {string[]} Units without prefixes. */
+const PLAINUNITS = ['min', 'h', 'd', 't', 'Wh', 'kWh', 'atm', 'cal', 'kcal', 'rad', 'deg', 'rpm'];
+
+/** @type {string[]} SI prefixes. */
+const PREFIXES = ['T', 'G', 'M', 'k', 'h', 'da', 'd', 'c', 'm', 'u', '\u00B5', '\u03BC', 'n', 'p'];
+
 /**
- * LaTeX for units such as m/s^2 or kg*m.
+ * Whether a unit symbol is known, with or without a prefix.
  *
- * @param {string} units
- * @returns {string}
+ * @param {string} symbol
+ * @returns {boolean}
  */
-const unitsLatex = (units) => units.trim()
-    .replace(/\s*\*\s*/g, '\\cdot ')
-    .replace(/\^\(?(-?\d+)\)?/g, '^{$1}')
-    .replace(/([A-Za-zµμΩ°]+)/g, '\\mathrm{$1}');
+const isUnit = (symbol) => {
+    const s = symbol.replace(/\u03A9/g, 'ohm');
+    return PLAINUNITS.includes(s) || PREFIXABLE.includes(s)
+        || PREFIXES.some((prefix) => s.startsWith(prefix) && PREFIXABLE.includes(s.slice(prefix.length)));
+};
+
+/**
+ * Factors of a unit expression such as "kg*m/s^2", or null when it cannot be read.
+ *
+ * @param {string} text
+ * @returns {Array<{operator: string, symbol: string, exponent: string}>|null}
+ */
+const parseUnits = (text) => {
+    const re = /([*/])?\s*([A-Za-z\u00B5\u03BC\u03A9]+)(?:\s*\^\s*\(?\s*(-?\d+)\s*\)?)?\s*/y;
+    const t = text.replace(/\./g, '*').trim();
+    const out = [];
+    while (re.lastIndex < t.length) {
+        const m = re.exec(t);
+        if (!m || !isUnit(m[2])) {
+            return null;
+        }
+        out.push({operator: m[1] || '', symbol: m[2], exponent: m[3] || ''});
+    }
+    return out.length ? out : null;
+};
+
+/**
+ * Parse a number with units: the units start at the first letter from which the rest is a unit expression.
+ *
+ * @param {string} text Normalised text.
+ * @returns {{latex: string, plain: string}}
+ */
+const parseQuantity = (text) => {
+    for (let i = 0; i < text.length; i++) {
+        const units = /[A-Za-z\u0080-\uFFFF]/.test(text[i]) ? parseUnits(text.slice(i)) : null;
+        if (!units) {
+            continue;
+        }
+        const number = text.slice(0, i).replace(/[* ]+$/, '');
+        if (number === '') {
+            throw new ParseError('nonumber');
+        }
+        checkBrackets(number);
+        let tree;
+        try {
+            tree = new Parser(tokenise(number), []).parseAll();
+        } catch (e) {
+            if (e instanceof ParseError && e.code === 'unknownname') {
+                throw new ParseError('badunits', text.slice(text.lastIndexOf(e.a.name, i)));
+            }
+            throw e;
+        }
+        const latex = units.map((u) => (u.operator === '/' ? '/' : '\\cdot ') + '\\mathrm{' + u.symbol + '}'
+            + (u.exponent === '' ? '' : '^{' + u.exponent + '}')).join('').replace(/^\\cdot /, '');
+        return {latex: toLatex(tree) + '\\,' + latex, plain: number + ' ' + text.slice(i).trim()};
+    }
+    throw new ParseError('nounits');
+};
+
+/**
+ * Whether an expression contains a list or an equation, which have no numerical value.
+ *
+ * @param {Object} node
+ * @returns {boolean}
+ */
+const hasListOrEquation = (node) => ['list', 'eq'].includes(node.type) || (node.args || []).some(hasListOrEquation);
 
 /**
  * Parse a student answer.
@@ -712,21 +891,16 @@ export const parse = (raw, {variables = [], decimalComma = true, type = 'algebra
             throw new ParseError('toolong', String(MAXLENGTH));
         }
         if (type === 'units') {
-            const m = /^([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*(.*)$/.exec(text);
-            if (!m) {
-                throw new ParseError('nonumber');
-            }
-            if (m[2].trim() === '') {
-                throw new ParseError('nounits');
-            }
-            return {status: 'valid', latex: m[1] + '\\,' + unitsLatex(m[2]), plain: m[1] + ' ' + m[2].trim(),
-                code: '', a: null};
+            return {status: 'valid', ...parseQuantity(text), code: '', a: null};
         }
         checkBrackets(text);
         const parser = new Parser(tokenise(text), type === 'numeric' ? [] : variables);
         const tree = parser.parseAll();
         if (type === 'matrix' && !isMatrix(tree)) {
             throw new ParseError('notmatrix');
+        }
+        if (type === 'numeric' && (tree.value === 'inf' || hasListOrEquation(tree))) {
+            throw new ParseError('notnumber');
         }
         return {status: 'valid', latex: toLatex(tree), plain: toPlain(tree), code: '', a: null, tree: tree};
     } catch (e) {

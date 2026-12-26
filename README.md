@@ -91,7 +91,7 @@ check each copy before students see it.
 | Moodle | 5.0 to 5.3 LTS |
 | PHP | 8.2 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 1.0.4 (stable) |
+| Release | 1.0.5 (stable) |
 | Dependencies | None. STACK (`qtype_stack`) is optional; the migration page reads its tables when they exist. |
 
 The MathJax filter (`filter_mathjaxloader`, part of Moodle) should be enabled for formatted mathematics. Without it, the
@@ -99,6 +99,23 @@ preview shows plain text.
 
 Moodle 4.5 is not supported. The editing form, the migration page and the dialogs use Bootstrap 5 markup that Moodle 4.5
 (Bootstrap 4) does not include, and the migration list is built on the shared question banks introduced in Moodle 5.0.
+
+## Quality
+
+| What | How much, version 1.0.5 |
+| --- | --- |
+| Unit tests | 148 tests with 504 checks on Moodle 5.3 (PostgreSQL and MariaDB) |
+| Browser tests | 7 scenarios with 87 steps in Chrome on Moodle 5.3 |
+| Mathematics | 206 pairs of inputs with the same meaning and 147 with another one compared with the expected mark; 4,135 inputs read by the live preview and by the server and compared |
+| Trial with realistic data | 300 students, 15 questions of all box types, two quizzes with 300 attempts each: marks, reports, regrading, backup and two restores, copy, course reset and deletion of personal data |
+| Update | Update from 1.0.4 with 600 attempts: marks, texts and stored values the same. A regrade of 9,000 answers changed only the answers `0` for a very small constant |
+| Outages | Slow, hanging and refusing server and an ended session while the editing form is open: no request sent twice, nothing typed is lost |
+| Security | Pages, reports and web services called as manager, teacher, tutor of one group, teacher without a group, student and visitor |
+
+Not tested: Safari, Firefox and screen readers in this version, Moodle on Windows servers, and more than 300 students at
+the same moment. The figures do not replace a trial on your own site. The [test
+plan](https://github.com/Fliega/moodle-qtype_algebrapro/blob/main/docs/TEST_PLAN.md) describes all cases, the test data
+and the measured times.
 
 ## Installation
 
