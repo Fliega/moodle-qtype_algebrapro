@@ -189,32 +189,48 @@ class qtype_algebrapro_question extends question_graded_automatically implements
         if ((string)$this->randomvars === (string)$oldquestion->randomvars) {
             return $data;
         }
-        $kept = [];
-        $drawn = [];
+        $stored = [];
+        $result = [];
         foreach ($data as $name => $value) {
             if (str_starts_with($name, '_var_')) {
-                $drawn[substr($name, 5)] = $value;
+                $stored[substr($name, 5)] = $value;
             } else if ($name !== '_error') {
-                $kept[$name] = $value;
+                $result[$name] = $value;
             }
         }
-        // Random numbers stay as the student saw them; everything calculated from them follows the corrected question.
-        $env = $this->new_environment();
         try {
-            random_variables::evaluate(
-                (string)$this->randomvars,
-                $env,
-                (int)($data['_seed'] ?? 1),
-                $this->get_student_variables(),
-                $drawn
-            );
+            $before = random_variables::drawn_names((string)$oldquestion->randomvars);
+            $now = random_variables::drawn_names((string)$this->randomvars);
+            if ($before === null || $now === null) {
+                return $data;
+            }
+            // Random numbers stay as the student saw them; everything calculated from them follows the corrected question.
+            $drawn = array_intersect_key($stored, array_flip(array_merge($before, $now)));
+            $seed = (int)($data['_seed'] ?? 1);
+            $old = $oldquestion->calculate_variables($seed, $drawn);
+            foreach ($this->calculate_variables($seed, $drawn) as $name => $value) {
+                // What the correction does not touch also stays as it was, with the digits the student saw.
+                $issame = isset($stored[$name], $old[$name]) && $old[$name] === $value;
+                $result['_var_' . $name] = $issame ? $stored[$name] : $value;
+            }
         } catch (cas_exception $e) {
             return $data;
         }
-        foreach ($env->get_vars() as $name => $value) {
-            $kept['_var_' . $name] = printer::plain($value);
-        }
-        return $kept;
+        return $result;
+    }
+
+    /**
+     * Calculate the random variables anew.
+     *
+     * @param int $seed
+     * @param string[] $kept name => plain CAS text: values that are not calculated.
+     * @return string[] name => plain CAS text.
+     * @throws cas_exception
+     */
+    private function calculate_variables(int $seed, array $kept): array {
+        $env = $this->new_environment();
+        random_variables::evaluate((string)$this->randomvars, $env, $seed, $this->get_student_variables(), $kept);
+        return array_map([printer::class, 'plain'], $env->get_vars());
     }
 
     /**

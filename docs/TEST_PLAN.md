@@ -96,7 +96,8 @@ For TP-20 to TP-24 the browser and the server must agree: compare the preview wi
 
 Expected marks in the preview of the question named.
 
-- [ ] TP-30 Question 11: `6,62607e-34` and `6.62607*10^-34` are right. `0`, `6.626e-34` and `6.62607*10^-33` are wrong.
+- [ ] TP-30 Question 11: `6,62607e-34`, `6.62607*10^-34` and `6.626e-34` are right. `0`, `6.6e-34` and `6.62607*10^-33` are
+  wrong. With the right answer 1/60, `0.01667` is right and `0.0167` is wrong.
   (automatic)
 - [ ] TP-31 Question 12: `9,81 m/s²`, `981 cm/s^2` and `9.9 m/s^2` are right; `9.7 m/s^2`, `9.81 m/s` and `9.81` are not.
   (automatic)
@@ -125,6 +126,7 @@ Expected marks in the preview of the question named.
 
 - [ ] TP-60 Edit and save each of the 15 questions without a change. The XML export is the same as before.
 - [ ] TP-61 Import a STACK question with a syntax hint, edit and save it. The hint is still in the answer box. (automatic)
+- [ ] TP-69 The same question, then take a template. The hint is gone.
 - [ ] TP-62 Random variables `m = 9.1*10^-31`, `q = 1.6*10^-19`, `r = q/m`. The variant preview shows about 1.758*10^11 for
   `r`, not 0. (automatic)
 - [ ] TP-63 Random variable `a = 1/0`. The stress test names the variable as undefined.
@@ -143,6 +145,8 @@ Expected marks in the preview of the question named.
 - [ ] TP-72 Regrade all attempts without a change. No mark changes.
 - [ ] TP-73 Question 2: change `f = a*x^2 + b*x + c` to `f = a*x^2 + 2*b*x + c`, save and regrade. `a`, `b` and `c` of each
   student are as before, the right answer follows the new formula. (automatic)
+- [ ] TP-79 The same with the random variables `a: rand(9)+1` and `a: a+1`: after a change of another variable and a regrade,
+  `a` is as the student saw it. The same when an own function calls `rand`. (automatic)
 - [ ] TP-74 Rename the answer box `ans1` to `slope`, also in the text and the tree, save and regrade. The regrade is refused
   with an explanation. (automatic)
 - [ ] TP-75 Duplicate the quiz. The copy has 15 questions and no attempts.

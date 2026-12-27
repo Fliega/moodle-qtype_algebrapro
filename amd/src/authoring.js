@@ -146,11 +146,13 @@ const applyTemplate = async(template) => {
     document.getElementById('id_variables').value = template.variables;
     rows.forEach((field, index) => {
         const i = field.name.match(/\d+/)[0];
-        const input = template.inputs[index] || {name: '', type: 'algebraic', model: '', size: 20};
+        const input = template.inputs[index] || {name: '', type: 'algebraic', model: '', size: 20, hint: ''};
         field.value = input.name;
         document.querySelector(`[name="inputtype[${i}]"]`).value = input.type;
         document.querySelector(`[name="inputmodel[${i}]"]`).value = input.model;
         document.querySelector(`[name="inputsize[${i}]"]`).value = input.size;
+        // The syntax hint of the question that was here before does not fit any more.
+        document.querySelector(`[name="inputhint[${i}]"]`).value = input.hint ?? '';
     });
     const prts = document.querySelector('textarea[name="prts"]');
     prts.value = JSON.stringify(template.prts, null, 4);

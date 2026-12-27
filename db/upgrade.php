@@ -63,8 +63,6 @@ function xmldb_qtype_algebrapro_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026122601) {
-        // Random values below 0.0001 were stored with too few digits.
-        \qtype_algebrapro\local\stored_values::repair();
         // The editing form turned answer boxes with units into algebraic ones, which accept no units.
         \qtype_algebrapro\local\unit_boxes::repair();
         upgrade_plugin_savepoint(true, 2026122601, 'qtype', 'algebrapro');

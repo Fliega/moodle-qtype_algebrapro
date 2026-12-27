@@ -180,6 +180,15 @@ final class cas_test extends \advanced_testcase {
             ['AlgEquiv', '10^-6*(x+x)', '2*10^-6*x', '', true],
             ['AlgEquiv', '10^7*x = 4*10^7', 'x = 3', '', false],
             ['AlgEquiv', '10^7*x = 3*10^7', 'x = 3', '', true],
+            // Usual roundings of small numbers count as before, up to a thousandth of the number.
+            ['AlgEquiv', '0.01667', '1/60', '', true],
+            ['AlgEquiv', '0.0010001', '0.001', '', true],
+            ['AlgEquiv', '0.0010011', '0.001', '', false],
+            ['AlgEquiv', '0.016667*x', 'x/60', '', true],
+            ['AlgEquiv', '0.016667*x + 0.5', 'x/60 + 1/2', '', true],
+            ['AlgEquiv', '0.016667*x = 0.5', 'x = 30', '', true],
+            ['AlgEquiv', '8.854*10^-12', '8.8541878*10^-12', '', true],
+            ['AlgEquiv', '8.8*10^-12', '8.8541878*10^-12', '', false],
             // Rounding noise still counts as zero.
             ['AlgEquiv', '0.1+0.2-0.3', '0', '', true],
             ['AlgEquiv', 'sin(pi)', '0', '', true],

@@ -142,7 +142,7 @@ final class equivalence {
                 $r = $va / $vb;
                 if ($ratio === null) {
                     $ratio = $r;
-                } else if (abs($r - $ratio) > $tolerance * max(abs($r), abs($ratio))) {
+                } else if (abs($r - $ratio) > self::allowed(max(abs($r), abs($ratio)), $tolerance)) {
                     return false;
                 }
             } else if (!self::close($va, $vb, $tolerance)) {
@@ -155,11 +155,11 @@ final class equivalence {
             $valid++;
         }
         if ($valid >= self::MINVALID || (!$symbols && $valid === 1)) {
-            if ($size >= 1.0 || $difference <= $tolerance * $size) {
+            if ($size >= 1.0 || $difference <= self::allowed($size, $tolerance)) {
                 return true;
             }
-            // All values are small: the tolerance is relative to the largest number that occurs in the calculation,
-            // so that sin(pi) is 0, but 1.6*10^-19 is neither 0 nor 9.1*10^-31.
+            // Rounding errors of the calculation count too: they are relative to the largest number that occurs in it.
+            // So sin(pi) is 0, but 1.6*10^-19 is neither 0 nor 9.1*10^-31.
             foreach ($points as $point) {
                 budget::spend($work);
                 $size = max($size, self::magnitude($a, $point), self::magnitude($b, $point));
@@ -223,6 +223,20 @@ final class equivalence {
             return -2.9 + 5.8 * $u;
         }
         return 1.3 + 3.4 * $u;
+    }
+
+    /**
+     * Largest difference between two numbers that count as equal.
+     *
+     * The tolerance is relative above 1 and absolute below, but small numbers may differ by at most a thousandth, or by
+     * the tolerance if that is more. So 0.01667 is 1/60, but 0 is not 6.6*10^-34.
+     *
+     * @param float $size Absolute value of the larger number.
+     * @param float $tolerance
+     * @return float
+     */
+    private static function allowed(float $size, float $tolerance): float {
+        return max($tolerance * $size, min($tolerance, $size / 1000));
     }
 
     /**
