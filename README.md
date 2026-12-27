@@ -104,9 +104,9 @@ Moodle 4.5 is not supported. The editing form, the migration page and the dialog
 
 | What | How much, version 1.0.5 |
 | --- | --- |
-| Unit tests | 163 tests with 582 checks on Moodle 5.3 (PostgreSQL and MariaDB) |
+| Unit tests | 183 tests with 622 checks on Moodle 5.3 (PostgreSQL and MariaDB) |
 | Browser tests | 7 scenarios with 87 steps in Chrome on Moodle 5.3 |
-| Mathematics | 206 pairs of inputs with the same meaning and 147 with another one compared with the expected mark; 4,135 inputs read by the live preview and by the server and compared; 200,000 pairs of numbers from 1e-40 to 1e6 marked with 1.0.4 and 1.0.5: every changed mark belongs to an answer that is off by more than 0.1 % and the tolerance |
+| Mathematics | 206 pairs of inputs with the same meaning and 147 with another one compared with the expected mark; 4,135 inputs read by the live preview and by the server and compared; 200,000 pairs of numbers from 1e-40 to 1e6 marked with 1.0.4 and 1.0.5: every changed mark belongs to an answer that is off by more than 0.1 % and the tolerance, or to one exactly at the edge of the tolerance, which is now accepted |
 | Trial with realistic data | 300 students, 15 questions of all box types, two quizzes with 300 attempts each: marks, reports, regrading, backup and two restores, copy, course reset and deletion of personal data |
 | Update | Update from 1.0.4 with 600 attempts: marks, texts and stored values the same. A regrade of 9,000 answers changed only wrong answers for very small numbers, such as `0` for the Planck constant |
 | Outages | Slow, hanging and refusing server and an ended session while the editing form is open: no request sent twice, nothing typed is lost |

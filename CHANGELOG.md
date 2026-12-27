@@ -22,7 +22,8 @@ Please check questions that were edited with an earlier version: see the first p
 - Random variables calculated from very small numbers, such as the quotient of two physical constants, no longer become 0,
   and small numbers keep all their digits. This holds for new attempts; existing ones keep the numbers they showed.
 - Units accept a decimal comma: `9,81 m/s^2` was shown as valid but got no marks.
-- An answer exactly at the edge of the tolerance is accepted, such as 1.05 for 1 with a tolerance of 0.05.
+- An answer exactly at the edge of the tolerance is accepted on both sides, such as 1.05 and 0.95 for 1, or 0.475 for 0.5, with a
+  tolerance of 0.05.
 - `EqualComAss` accepts `-1 + x` for `x - 1`. The place of a minus sign does not matter.
 - A regrade after a correction uses the corrected variables. The random numbers stay as the student saw them, and so does
   every value the correction does not touch. When a random variable is assigned twice, or when an own function draws a

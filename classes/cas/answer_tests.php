@@ -44,9 +44,6 @@ final class answer_tests {
     /** @var string[] Tests that take an option. */
     public const OPTIONTESTS = ['Diff', 'Int', 'NumRelative', 'NumAbsolute', 'SigFigs', 'Units', 'UnitsStrict'];
 
-    /** @var float Share of a value that is rounding noise: 1.05 is within 0.05 of 1, although 1.05 - 1 > 0.05 for a computer. */
-    private const ROUNDING = 1e-12;
-
     /**
      * A language string of the plugin, or its id outside Moodle.
      *
@@ -377,7 +374,7 @@ final class answer_tests {
         }
         $b = self::number($tans);
         $limit = $test === 'NumRelative' ? $tol * abs($b) : $tol;
-        $ok = abs($a - $b) <= $limit + self::ROUNDING * max(abs($a), abs($b));
+        $ok = abs($a - $b) <= $limit + equivalence::ROUNDING * max(abs($a), abs($b));
         return self::result($ok, $test);
     }
 
@@ -472,7 +469,7 @@ final class answer_tests {
                 unit_engine::describe($t[1])
             );
         }
-        $ok = abs($s[0] - $t[0]) <= ($tol + self::ROUNDING) * max(abs($t[0]), 1e-300);
+        $ok = abs($s[0] - $t[0]) <= ($tol + equivalence::ROUNDING) * max(abs($t[0]), 1e-300);
         if ($test === 'UnitsStrict' && preg_replace('/\s+/', '', $s[3]) !== preg_replace('/\s+/', '', $t[3])) {
             return new answer_test_result(
                 false,

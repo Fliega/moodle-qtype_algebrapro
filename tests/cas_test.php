@@ -23,6 +23,7 @@ use qtype_algebrapro\cas\budget;
 use qtype_algebrapro\cas\cas_exception;
 use qtype_algebrapro\cas\castext;
 use qtype_algebrapro\cas\environment;
+use qtype_algebrapro\cas\equivalence;
 use qtype_algebrapro\cas\evaluator;
 use qtype_algebrapro\cas\input_normalizer;
 use qtype_algebrapro\cas\number;
@@ -199,6 +200,9 @@ final class cas_test extends \advanced_testcase {
             ['SigFigs', '1.23*10^-34', '6.63*10^-34', '3', false],
             ['SigFigs', '6.63*10^-34', '6.62607*10^-34', '3', true],
             // Answers exactly at the tolerance are accepted, the next ones are not.
+            ['AlgEquiv', '1.00001', '1', '', true],
+            ['AlgEquiv', '0.99999', '1', '', true],
+            ['AlgEquiv', '0.99998', '1', '', false],
             ['NumAbsolute', '1.05', '1', '0.05', true],
             ['NumAbsolute', '1.0501', '1', '0.05', false],
             ['NumRelative', '1.1', '1', '0.1', true],
@@ -216,6 +220,49 @@ final class cas_test extends \advanced_testcase {
             ['EqualComAss', '(-2)*(-x)', '2*x', '', false],
             ['StringSloppy', ' hello  ', 'Hello', '', true],
         ];
+    }
+
+    /**
+     * Pairs of numbers at the limit of the tolerance.
+     *
+     * @return array[]
+     */
+    public static function limit_provider(): array {
+        return [
+            ['0.475', '0.5', 0.05, true],
+            ['0.525', '0.5', 0.05, true],
+            ['0.474', '0.5', 0.05, false],
+            ['0.19', '0.2', 0.05, true],
+            ['0.21', '0.2', 0.05, true],
+            ['0.189', '0.2', 0.05, false],
+            ['0.099', '0.1', 0.01, true],
+            ['0.101', '0.1', 0.01, true],
+            ['0.0989', '0.1', 0.01, false],
+            ['0.95', '1', 0.05, true],
+            ['1.05', '1', 0.05, true],
+            ['0.949', '1', 0.05, false],
+            ['19', '20', 0.05, true],
+            ['0.999', '1', 0.001, true],
+            ['0.0999*x', '0.1*x', 0.001, true],
+            ['0', '6.6*10^-34', 0.05, false],
+            ['0', '6.6*10^-34', 0.00001, false],
+        ];
+    }
+
+    /**
+     * An answer exactly at the limit is accepted on both sides, although the computer cannot store most decimals exactly.
+     *
+     * @param string $answer
+     * @param string $model
+     * @param float $tolerance
+     * @param bool $expected
+     */
+    #[DataProvider('limit_provider')]
+    public function test_answer_at_the_limit(string $answer, string $model, float $tolerance, bool $expected): void {
+        $a = parser::parse_author($answer);
+        $b = parser::parse_author($model);
+        $this->assertSame($expected, equivalence::equivalent($a, $b, $tolerance));
+        $this->assertSame($expected, equivalence::equivalent($b, $a, $tolerance));
     }
 
     /**

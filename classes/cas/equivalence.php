@@ -32,6 +32,8 @@ namespace qtype_algebrapro\cas;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class equivalence {
+    /** @var float Share of a value that is rounding noise: 1.05 is within 0.05 of 1, although 1.05 - 1 > 0.05 for a computer. */
+    public const ROUNDING = 1e-12;
     /** @var int Number of agreeing points required. */
     public const PROBES = 16;
     /** @var int Maximum points tried. */
@@ -164,7 +166,7 @@ final class equivalence {
                 budget::spend($work);
                 $size = max($size, self::magnitude($a, $point), self::magnitude($b, $point));
             }
-            return $difference <= $tolerance * $size;
+            return $difference <= ($tolerance + self::ROUNDING) * $size;
         }
         // Too few points in the common domain to decide: fall back to structure.
         return simplifier::simplify($a)->signature() === simplifier::simplify($b)->signature();
@@ -236,7 +238,7 @@ final class equivalence {
      * @return float
      */
     private static function allowed(float $size, float $tolerance): float {
-        return max($tolerance * $size, min($tolerance, $size / 1000));
+        return max($tolerance * $size, min($tolerance, $size / 1000)) + self::ROUNDING * $size;
     }
 
     /**
@@ -248,6 +250,6 @@ final class equivalence {
      * @return bool
      */
     public static function close(float $a, float $b, float $tolerance): bool {
-        return abs($a - $b) <= $tolerance * max(1.0, abs($a), abs($b));
+        return abs($a - $b) <= ($tolerance + self::ROUNDING) * max(1.0, abs($a), abs($b));
     }
 }

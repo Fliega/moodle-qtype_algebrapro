@@ -104,6 +104,8 @@ Expected marks in the preview of the question named.
 - [ ] TP-32 Question 13: `-1+x` is right, `x+1`, `1-x` and `x-2+1` are wrong. (automatic)
 - [ ] TP-33 Question 14: `2y = 4x + 2` and `y - 1 = 2x` are right, `y = 2x` and `2x + 1` are wrong.
 - [ ] TP-34 Question 15: `0.95` and `1,05` are right, `0.9499` and `1.0501` are wrong. (automatic)
+- [ ] TP-39 A question with the answer `0.5`, test `AlgEquiv` and tolerance 0.05: `0.475` and `0.525` are right, `0.474` is wrong.
+  With `0.2`, `0.19` and `0.21` are right. The edge counts as right on both sides. (automatic)
 - [ ] TP-35 Question 5: with `+c`, `+k` and without a constant the feedback is the one of the integral test; `2x` is wrong.
 - [ ] TP-36 Question 6: a wrong answer in (a) and the value that fits to it in (b) gives 50 %. (automatic)
 - [ ] TP-37 `sin(x)^2 + cos(x)^2`, `(x^2-1)/(x-1)` and `exp(ln(x))` are equal to `1`, `x+1` and `x`. (automatic)
