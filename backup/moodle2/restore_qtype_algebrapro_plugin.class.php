@@ -71,7 +71,7 @@ class restore_qtype_algebrapro_plugin extends restore_qtype_plugin {
     }
 
     /**
-     * Contents with links to decode.
+     * Contents with links to decode. The response trees are JSON: a decoded address has no characters that need escaping.
      *
      * @return restore_decode_content[]
      */
@@ -79,7 +79,7 @@ class restore_qtype_algebrapro_plugin extends restore_qtype_plugin {
         return [
             new restore_decode_content(
                 'qtype_algebrapro_options',
-                ['correctfeedback', 'partiallycorrectfeedback', 'incorrectfeedback'],
+                ['prts', 'correctfeedback', 'partiallycorrectfeedback', 'incorrectfeedback'],
                 'qtype_algebrapro_options'
             ),
         ];

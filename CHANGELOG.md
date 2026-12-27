@@ -35,6 +35,9 @@ Please check questions that were edited with an earlier version: see the first p
   stress test led to the login page and everything typed was lost.
 - The matrix builder reads a decimal comma in an entry. Before, `1,5` and `2,5` in a column vector became a 2 by 2 matrix.
 - The syntax hint of an imported STACK question is kept when the question is edited, and removed when a template is taken.
+- Links to an activity in the feedback of a response tree lead to the copy of the activity after a restore or a course copy.
+  Before, the restored question contained a placeholder such as `$@PAGEVIEWBYID*12@$` instead of the address. Questions
+  restored with an earlier version keep it: please correct the link in the feedback, or restore the backup again.
 - Headings of response trees can be read in dark mode, and the preview has no needless scroll bar.
 
 ## 1.0.4 (2026-12-25)

@@ -154,6 +154,9 @@ Expected marks in the preview of the question named.
 - [ ] TP-75 Duplicate the quiz. The copy has 15 questions and no attempts.
 - [ ] TP-76 Back up the course with users and restore it as a new course, twice. Attempts, marks and answers are the same.
   (automatic)
+- [ ] TP-80 Put a link to a page of the course into a feedback of the response tree of question 1, back up the course and
+  restore it as a new course. In a preview of the restored question the link opens the page of the new course, and the
+  other feedback, with formulas, `A & B` and `p<0.05`, is the same as before. (automatic)
 - [ ] TP-77 Reset the course with "Remove all quiz attempts". No attempts are left, the questions work.
 - [ ] TP-78 Export and delete the data of one student under *Data requests*. The export contains the answers; afterwards
   the attempts of this student are gone, all others remain.
