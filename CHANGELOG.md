@@ -6,6 +6,40 @@ License: GNU GPL v3 or later.
 
 # Changelog
 
+## 1.0.5 (2026-12-26)
+
+Please check questions that were edited with an earlier version: see the first point.
+
+- The editing form shows the stored type and width of every answer box. Before, it always showed "Algebraic expression" and
+  20, and saving the form made this permanent. Students could then not enter units any more. The update sets boxes that a
+  test for units reads back to "Value with units". Number and matrix boxes that were changed this way still mark
+  answers, but have to be set back by hand. Please read [UPGRADING.md](UPGRADING.md) before you regrade such a question.
+- Small numbers are compared with regard to their size. Before, all values far below 1 counted as equal, so 0 was
+  accepted for the Planck constant. Now numbers below 1 may differ by the tolerance, but by no more than 0.1 % of the
+  number, or by the tolerance in relation to the number if that is more. Usual roundings such as 0.01667 for 1/60 are
+  right as before. The same goes for `SigFigs` and for equations with very different factors. Marks of finished attempts
+  only change with a regrade.
+- Random variables calculated from very small numbers, such as the quotient of two physical constants, no longer become 0,
+  and small numbers keep all their digits. This holds for new attempts; existing ones keep the numbers they showed.
+- Units accept a decimal comma: `9,81 m/s^2` was shown as valid but got no marks.
+- An answer exactly at the edge of the tolerance is accepted on both sides, such as 1.05 and 0.95 for 1, or 0.475 for 0.5, with a
+  tolerance of 0.05.
+- `EqualComAss` accepts `-1 + x` for `x - 1`. The place of a minus sign does not matter.
+- A regrade after a correction uses the corrected variables. The random numbers stay as the student saw them, and so does
+  every value the correction does not touch. When a random variable is assigned twice, or when an own function draws a
+  random number, all values stay as they were. A regrade with a renamed answer box is refused with an explanation,
+  because the answers would be lost.
+- The live preview reads answers exactly like the server: `2xy^2`, equations, roots, nested fractions, `log(x)` as the
+  natural logarithm, `6.6e-34`, and units, where it called unknown ones valid. An outdated "valid" note goes at once.
+- The editing form stays open when the session has ended or the server does not answer. Before, the variant preview and the
+  stress test led to the login page and everything typed was lost.
+- The matrix builder reads a decimal comma in an entry. Before, `1,5` and `2,5` in a column vector became a 2 by 2 matrix.
+- The syntax hint of an imported STACK question is kept when the question is edited, and removed when a template is taken.
+- Links to an activity in the feedback of a response tree lead to the copy of the activity after a restore or a course copy.
+  Before, the restored question contained a placeholder such as `$@PAGEVIEWBYID*12@$` instead of the address. Questions
+  restored with an earlier version keep it: please correct the link in the feedback, or restore the backup again.
+- Headings of response trees can be read in dark mode, and the preview has no needless scroll bar.
+
 ## 1.0.4 (2026-12-25)
 
 - The statistics report of a quiz works for AlgebraPro questions. The question type did not tell Moodle which paths of a

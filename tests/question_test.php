@@ -17,6 +17,7 @@
 namespace qtype_algebrapro;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use question_attempt_step;
 use question_state;
 
@@ -123,6 +124,142 @@ final class question_test extends \advanced_testcase {
         $q2->randomvars = "a = 99\nf = sin(a*x^2)\ndf = diff(f, x)";
         $q2->apply_attempt_state($step);
         $this->assertSame($a, \qtype_algebrapro\cas\printer::plain($q2->get_variable('a')));
+    }
+
+    /**
+     * A regrade after a correction keeps the random numbers and calculates the rest again.
+     */
+    public function test_regrade_with_corrected_variables(): void {
+        $old = \test_question_maker::make_question('algebrapro', 'chainrule');
+        $old->randomvars = "a = rand(2, 9)\nf = sin(a*x^2)\ndf = diff(f, x) + 1";
+        $step = new question_attempt_step();
+        $old->start_attempt($step, 4);
+        $a = $step->get_qt_var('_var_a');
+
+        // The same text leaves everything as it was.
+        $same = \test_question_maker::make_question('algebrapro', 'chainrule');
+        $same->randomvars = $old->randomvars;
+        $this->assertSame($step->get_qt_data(), $same->update_attempt_state_data_for_new_version($step, $old));
+
+        $new = \test_question_maker::make_question('algebrapro', 'chainrule');
+        $new->randomvars = "k = rand(1, 3)\na = rand(2, 9)\nf = sin(a*x^2)\ndf = diff(f, x)";
+        $data = $new->update_attempt_state_data_for_new_version($step, $old);
+        $this->assertSame($a, $data['_var_a']);
+        $this->assertArrayHasKey('_var_k', $data);
+        $this->assertSame($step->get_qt_var('_seed'), $data['_seed']);
+        $new->apply_attempt_state(new question_attempt_step($data));
+        $this->assertSame(1.0, round($new->grade_response(['ans1' => "2*$a*x*cos($a*x^2)"])[0], 7));
+
+        // Variables with a mistake in the new version leave the stored values alone.
+        $new->randomvars = "a = rand(2, 9)\ndf = diff(";
+        $this->assertSame($step->get_qt_data(), $new->update_attempt_state_data_for_new_version($step, $old));
+    }
+
+    /**
+     * A regrade never replaces a number the student saw by another one.
+     *
+     * @dataProvider kept_values_provider
+     * @param string $before Random variables of the attempt.
+     * @param string $after Random variables of the new version.
+     * @param string[] $calculated Values of other variables that follow the correction.
+     */
+    #[DataProvider('kept_values_provider')]
+    public function test_regrade_keeps_what_the_student_saw(string $before, string $after, array $calculated = []): void {
+        foreach (range(1, 6) as $variant) {
+            $old = \test_question_maker::make_question('algebrapro', 'chainrule');
+            $old->randomvars = $before;
+            $step = new question_attempt_step();
+            $old->start_attempt($step, $variant);
+            $new = \test_question_maker::make_question('algebrapro', 'chainrule');
+            $new->randomvars = $after;
+            $data = $new->update_attempt_state_data_for_new_version($step, $old);
+            $this->assertSame($step->get_qt_var('_var_a'), $data['_var_a']);
+            foreach ($calculated as $name => $value) {
+                $this->assertSame($value, $data['_var_' . $name]);
+            }
+        }
+    }
+
+    /**
+     * Corrections that must not change the variable a.
+     *
+     * @return array
+     */
+    public static function kept_values_provider(): array {
+        return [
+            'assigned twice' => ["a: rand(9)+1\na: a+1\nb = 1", "a: rand(9)+1\na: a+1\nb = 2"],
+            'drawn in a function' => ["f(t) := t + rand(9)\na = f(1)", "k = rand(9)\nf(t) := t + rand(9)\na = f(1)"],
+            'assigned twice before' => ["a: rand(9)+1\na: a+1\nb = 1", "a = rand(2, 10)\nb = 2"],
+            'other limits' => ["a = rand(2, 9)\nb = 1", "a = rand(20, 90)\nb = 2", ['b' => '2']],
+            'no longer random' => ["a = rand(2, 9)\nb = 1", "a = 50\nb = 2", ['b' => '2']],
+            'drawn under another name' => ["a = rand(9) + 1\nb = 1", "c = rand(90)\na = c + 1\nb = 2", ['b' => '2']],
+        ];
+    }
+
+    /**
+     * Values that version 1.0.4 stored with fewer digits stay as the student saw them, unless they are corrected.
+     */
+    public function test_regrade_keeps_rounded_values(): void {
+        $old = \test_question_maker::make_question('algebrapro', 'chainrule');
+        $old->randomvars = "g = 6.674*10^-11\nb = 2";
+        $step = new question_attempt_step();
+        $old->start_attempt($step, 1);
+        $step->set_qt_var('_var_g', '0.000000000067');
+        $new = \test_question_maker::make_question('algebrapro', 'chainrule');
+        $new->randomvars = "g = 6.674*10^-11\nb = 3";
+        $data = $new->update_attempt_state_data_for_new_version($step, $old);
+        $this->assertSame(['0.000000000067', '3'], [$data['_var_g'], $data['_var_b']]);
+        $new->randomvars = "g = 6.674*10^-12\nb = 3";
+        $this->assertSame('6.674*10^-12', $new->update_attempt_state_data_for_new_version($step, $old)['_var_g']);
+    }
+
+    public function test_regrade_with_renamed_answer_box(): void {
+        $old = \test_question_maker::make_question('algebrapro', 'twoparts');
+        $new = \test_question_maker::make_question('algebrapro', 'twoparts');
+        $this->assertNull($new->validate_can_regrade_with_other_version($old));
+        array_pop($new->inputs);
+        $this->assertNull($new->validate_can_regrade_with_other_version($old));
+        $new->inputs[0]['name'] = 'slope';
+        $this->assertSame(
+            get_string('cannotregraderenamed', 'qtype_algebrapro'),
+            $new->validate_can_regrade_with_other_version($old)
+        );
+    }
+
+    /**
+     * What the report does: it asks the usage first and then regrades. Both have to come to the same result.
+     */
+    public function test_regrade_through_the_usage(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $regrade = function (\Closure $before, \Closure $after): ?string {
+            $old = \test_question_maker::make_question('algebrapro', 'twoparts');
+            $new = \test_question_maker::make_question('algebrapro', 'twoparts');
+            $before($old);
+            $after($new);
+            $quba = \question_engine::make_questions_usage_by_activity('qtype_algebrapro', \context_system::instance());
+            $quba->set_preferred_behaviour('deferredfeedback');
+            $slot = $quba->add_question($old, 1);
+            $quba->start_question($slot);
+            $quba->process_action($slot, ['ans1' => '3', 'ans2' => '-1']);
+            $quba->finish_question($slot);
+            $message = $quba->validate_can_regrade_with_other_version($slot, $new);
+            if ($message === null) {
+                $quba->regrade_question($slot, true, null, $new);
+                $this->assertSame($new, $quba->get_question($slot));
+                $this->assertSame('3', $quba->get_question_attempt($slot)->get_last_qt_var('ans1'));
+            }
+            return $message;
+        };
+        $same = fn($q) => null;
+        $removed = fn($q) => array_pop($q->inputs);
+        $renamed = function ($q): void {
+            $q->inputs[1]['name'] = 'slope';
+        };
+        $this->assertNull($regrade($same, $same));
+        $this->assertNull($regrade($same, $removed));
+        $this->assertNull($regrade($removed, $same));
+        $this->assertNotNull($regrade($same, $renamed));
     }
 
     public function test_summaries(): void {

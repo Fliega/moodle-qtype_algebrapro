@@ -23,7 +23,10 @@ use qtype_algebrapro\cas\budget;
 use qtype_algebrapro\cas\cas_exception;
 use qtype_algebrapro\cas\castext;
 use qtype_algebrapro\cas\environment;
+use qtype_algebrapro\cas\equivalence;
+use qtype_algebrapro\cas\evaluator;
 use qtype_algebrapro\cas\input_normalizer;
+use qtype_algebrapro\cas\number;
 use qtype_algebrapro\cas\parser;
 use qtype_algebrapro\cas\printer;
 use qtype_algebrapro\cas\prt_evaluator;
@@ -87,6 +90,7 @@ final class cas_test extends \advanced_testcase {
             ['\frac{1}{x}', '1/x'],
             ['x\cdot 2', 'x*2'],
             ['(x+1)(x-1)', '(x+1)*(x-1)'],
+            ['$x^{2}+1$', 'x^2+1'],
         ];
     }
 
@@ -114,6 +118,7 @@ final class cas_test extends \advanced_testcase {
             ['x2', 'digitafter'],
             ['z+1', 'unknownname'],
             ['2 3', 'twonumbers'],
+            ['x≈2', 'badchar'],
             ['x*', 'unexpectedend'],
             ['*x', 'missingoperand'],
             ['', 'empty'],
@@ -168,8 +173,96 @@ final class cas_test extends \advanced_testcase {
             ['NumRelative', '3.15', 'pi', '0.01', true],
             ['GT', '5', '3', '', true],
             ['String', 'Hello', 'Hello', '', true],
+            // Small numbers are compared relative to their size.
+            ['AlgEquiv', '6.62607*10^-34', '6.62607*10^-34', '', true],
+            ['AlgEquiv', '0', '6.62607*10^-34', '', false],
+            ['AlgEquiv', '9.1*10^-31', '1.6*10^-19', '', false],
+            ['AlgEquiv', '2*10^-6*x', '10^-6*x', '', false],
+            ['AlgEquiv', '10^-6*(x+x)', '2*10^-6*x', '', true],
+            ['AlgEquiv', '10^7*x = 4*10^7', 'x = 3', '', false],
+            ['AlgEquiv', '10^7*x = 3*10^7', 'x = 3', '', true],
+            // Usual roundings of small numbers count as before, up to a thousandth of the number.
+            ['AlgEquiv', '0.01667', '1/60', '', true],
+            ['AlgEquiv', '0.0010001', '0.001', '', true],
+            ['AlgEquiv', '0.0010011', '0.001', '', false],
+            ['AlgEquiv', '0.016667*x', 'x/60', '', true],
+            ['AlgEquiv', '0.016667*x + 0.5', 'x/60 + 1/2', '', true],
+            ['AlgEquiv', '0.016667*x = 0.5', 'x = 30', '', true],
+            ['AlgEquiv', '8.854*10^-12', '8.8541878*10^-12', '', true],
+            ['AlgEquiv', '8.8*10^-12', '8.8541878*10^-12', '', false],
+            // Rounding noise still counts as zero.
+            ['AlgEquiv', '0.1+0.2-0.3', '0', '', true],
+            ['AlgEquiv', 'sin(pi)', '0', '', true],
+            ['AlgEquiv', 'cos(x)^2+sin(x)^2-1', '0', '', true],
+            ['AlgEquiv', 'x-x', '0', '', true],
+            ['AlgEquiv', 'sqrt(2)^2-2', '0', '', true],
+            ['AlgEquiv', 'exp(-30)', '0', '', false],
+            ['SigFigs', '1.23*10^-34', '6.63*10^-34', '3', false],
+            ['SigFigs', '6.63*10^-34', '6.62607*10^-34', '3', true],
+            // Answers exactly at the tolerance are accepted, the next ones are not.
+            ['AlgEquiv', '1.00001', '1', '', true],
+            ['AlgEquiv', '0.99999', '1', '', true],
+            ['AlgEquiv', '0.99998', '1', '', false],
+            ['NumAbsolute', '1.05', '1', '0.05', true],
+            ['NumAbsolute', '1.0501', '1', '0.05', false],
+            ['NumRelative', '1.1', '1', '0.1', true],
+            ['NumRelative', '0.8999', '1', '0.1', false],
+            ['Units', '1.01 m', '1 m', '0.01', true],
+            ['Units', '9,81 m/s^2', '9.81 m/s^2', '0.001', true],
+            ['Units', '9,71 m/s^2', '9.81 m/s^2', '0.001', false],
+            // The place of a minus sign does not matter, a sign too many does.
+            ['EqualComAss', '-1+x', 'x-1', '', true],
+            ['EqualComAss', '-3+2x', '2*x-3', '', true],
+            ['EqualComAss', '-2x+3', '3-2*x', '', true],
+            ['EqualComAss', '-(x/2)', '-x/2', '', true],
+            ['EqualComAss', 'x+1', 'x-1', '', false],
+            ['EqualComAss', '1-x', 'x-1', '', false],
+            ['EqualComAss', '(-2)*(-x)', '2*x', '', false],
             ['StringSloppy', ' hello  ', 'Hello', '', true],
         ];
+    }
+
+    /**
+     * Pairs of numbers at the limit of the tolerance.
+     *
+     * @return array[]
+     */
+    public static function limit_provider(): array {
+        return [
+            ['0.475', '0.5', 0.05, true],
+            ['0.525', '0.5', 0.05, true],
+            ['0.474', '0.5', 0.05, false],
+            ['0.19', '0.2', 0.05, true],
+            ['0.21', '0.2', 0.05, true],
+            ['0.189', '0.2', 0.05, false],
+            ['0.099', '0.1', 0.01, true],
+            ['0.101', '0.1', 0.01, true],
+            ['0.0989', '0.1', 0.01, false],
+            ['0.95', '1', 0.05, true],
+            ['1.05', '1', 0.05, true],
+            ['0.949', '1', 0.05, false],
+            ['19', '20', 0.05, true],
+            ['0.999', '1', 0.001, true],
+            ['0.0999*x', '0.1*x', 0.001, true],
+            ['0', '6.6*10^-34', 0.05, false],
+            ['0', '6.6*10^-34', 0.00001, false],
+        ];
+    }
+
+    /**
+     * An answer exactly at the limit is accepted on both sides, although the computer cannot store most decimals exactly.
+     *
+     * @param string $answer
+     * @param string $model
+     * @param float $tolerance
+     * @param bool $expected
+     */
+    #[DataProvider('limit_provider')]
+    public function test_answer_at_the_limit(string $answer, string $model, float $tolerance, bool $expected): void {
+        $a = parser::parse_author($answer);
+        $b = parser::parse_author($model);
+        $this->assertSame($expected, equivalence::equivalent($a, $b, $tolerance));
+        $this->assertSame($expected, equivalence::equivalent($b, $a, $tolerance));
     }
 
     /**
@@ -310,8 +403,52 @@ final class cas_test extends \advanced_testcase {
         [$value2, $dims2] = unit_engine::quantity('9.81 m/s^2');
         $this->assertEqualsWithDelta($value2, $value, 1e-9);
         $this->assertSame($dims2, $dims);
+        try {
+            unit_engine::quantity('3 Nm');
+            $this->fail('Nm is not a unit.');
+        } catch (cas_exception $e) {
+            $this->assertSame(['badunits', 'Nm'], [$e->errorcode, $e->a]);
+        }
         $this->expectException(cas_exception::class);
         unit_engine::quantity('9.81 parsecs per fortnight');
+    }
+
+    /**
+     * Numbers keep their digits when they are printed, stored and read again.
+     */
+    public function test_number_format(): void {
+        $texts = ['0.1', '-2.5', '3', '0.333333333333', '123456.1', '0.0001', '6.674*10^-11', '-0.00000015', '1.38*10^-23',
+            '6.022*10^23', '0.000125', '1234567.891'];
+        foreach ($texts as $text) {
+            $this->assertSame($text, number::format((float)str_replace('*10^', 'e', $text)));
+        }
+    }
+
+    /**
+     * Calculations with physical constants do not collapse to 0.
+     */
+    public function test_small_constants_in_variables(): void {
+        $env = new environment('x');
+        $text = "m = 9.1*10^-31\nq = 1.6*10^-19\nk = 3*1.38*10^-23\nr = q/m\nz = 0.1 + 0.2 - 0.3";
+        random_variables::evaluate($text, $env, 1, ['x']);
+        $value = fn(string $name): float => evaluator::evaluate($env->get_vars()[$name], []);
+        $this->assertEqualsWithDelta(1.0, $value('r') / 175824175824.17582, 1e-9);
+        $this->assertEqualsWithDelta(1.0, $value('k') / 4.14e-23, 1e-9);
+        $this->assertSame('0', printer::plain($env->get_vars()['z']));
+    }
+
+    /**
+     * An error message names a character of several bytes in full.
+     */
+    public function test_unknown_character_is_shown_whole(): void {
+        foreach (['°', '你', '😀'] as $character) {
+            try {
+                $this->student('x+' . $character . '+1');
+                $this->fail('Accepted ' . $character);
+            } catch (cas_exception $e) {
+                $this->assertSame($character, $e->a);
+            }
+        }
     }
 
     /**

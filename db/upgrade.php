@@ -62,5 +62,11 @@ function xmldb_qtype_algebrapro_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121400, 'qtype', 'algebrapro');
     }
 
+    if ($oldversion < 2026122601) {
+        // The editing form turned answer boxes with units into algebraic ones, which accept no units.
+        \qtype_algebrapro\local\unit_boxes::repair();
+        upgrade_plugin_savepoint(true, 2026122601, 'qtype', 'algebrapro');
+    }
+
     return true;
 }

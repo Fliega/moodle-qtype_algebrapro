@@ -179,6 +179,16 @@ final class unit_engine {
     }
 
     /**
+     * Turn decimal commas into points. A comma after a backslash is a thin space of LaTeX.
+     *
+     * @param string $text
+     * @return string
+     */
+    public static function decimal_points(string $text): string {
+        return str_replace(['\\,', ','], [' ', '.'], $text);
+    }
+
+    /**
      * Parse a quantity into SI magnitude and dimensions.
      *
      * @param string $text
@@ -191,8 +201,18 @@ final class unit_engine {
         if ($numtext === '') {
             throw new cas_exception('nonumber');
         }
-        $node = $env ? $env->resolve(parser::parse_author(environment::unbrace($numtext)))
-            : (new parser(false, []))->parse($numtext);
+        try {
+            $node = $env ? $env->resolve(parser::parse_author(environment::unbrace($numtext)))
+                : (new parser(false, []))->parse($numtext);
+        } catch (cas_exception $e) {
+            if ($env === null && $e->errorcode === 'unknownname') {
+                // The letters belong to units that are not known, such as Nm.
+                $text = trim(input_normalizer::normalise($text));
+                $number = substr($text, 0, -strlen($unittext));
+                throw new cas_exception('badunits', substr($text, (int)strrpos($number, $e->a['name'])));
+            }
+            throw $e;
+        }
         $value = evaluator::try_constant($node);
         if ($value === null) {
             throw new cas_exception('nonumber');

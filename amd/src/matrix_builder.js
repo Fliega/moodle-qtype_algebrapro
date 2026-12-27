@@ -54,6 +54,21 @@ const readMatrix = (value, options) => {
 };
 
 /**
+ * Text of one entry. A decimal comma becomes a point, because commas separate the entries of the matrix.
+ *
+ * @param {string} value
+ * @param {Object} options Parser options.
+ * @returns {string}
+ */
+const readCell = (value, options) => {
+    if (!value.includes(',')) {
+        return value;
+    }
+    const result = parse(value, {...options, type: 'algebraic'});
+    return result.status === 'valid' ? result.plain : value;
+};
+
+/**
  * Open the builder for an answer box.
  *
  * @param {HTMLInputElement} field The answer box.
@@ -103,7 +118,7 @@ export const open = async(field, options, opener) => {
 
     const refresh = async() => {
         collect();
-        const cells = values.map((row) => row.map((v) => v.trim()));
+        const cells = values.map((row) => row.map((v) => readCell(v.trim(), options)));
         const empty = cells.flat().filter((v) => v === '').length;
         const text = '[' + cells.map((row) => '[' + row.map((v) => v || '?').join(', ') + ']').join(', ') + ']';
         const result = empty ? null : parse(text, {...options, type: 'matrix'});

@@ -165,6 +165,74 @@ class qtype_algebrapro_question extends question_graded_automatically implements
         $this->varerror = self::find_undefined($this->env);
     }
 
+    #[\Override]
+    public function validate_can_regrade_with_other_version(question_definition $otherversion): ?string {
+        $message = parent::validate_can_regrade_with_other_version($otherversion);
+        if ($message !== null) {
+            return $message;
+        }
+        $old = array_column($otherversion->inputs, 'name');
+        $new = array_column($this->inputs, 'name');
+        // Answers are stored under the name of the answer box. A box that is only added or removed does no harm.
+        if (array_diff($old, $new) && array_diff($new, $old)) {
+            return get_string('cannotregraderenamed', 'qtype_algebrapro');
+        }
+        return null;
+    }
+
+    #[\Override]
+    public function update_attempt_state_data_for_new_version(
+        question_attempt_step $oldstep,
+        question_definition $oldquestion
+    ) {
+        $data = parent::update_attempt_state_data_for_new_version($oldstep, $oldquestion);
+        if ((string)$this->randomvars === (string)$oldquestion->randomvars) {
+            return $data;
+        }
+        $stored = [];
+        $result = [];
+        foreach ($data as $name => $value) {
+            if (str_starts_with($name, '_var_')) {
+                $stored[substr($name, 5)] = $value;
+            } else if ($name !== '_error') {
+                $result[$name] = $value;
+            }
+        }
+        try {
+            $before = random_variables::drawn_names((string)$oldquestion->randomvars);
+            $now = random_variables::drawn_names((string)$this->randomvars);
+            if ($before === null || $now === null) {
+                return $data;
+            }
+            // Random numbers stay as the student saw them; everything calculated from them follows the corrected question.
+            $drawn = array_intersect_key($stored, array_flip(array_merge($before, $now)));
+            $seed = (int)($data['_seed'] ?? 1);
+            $old = $oldquestion->calculate_variables($seed, $drawn);
+            foreach ($this->calculate_variables($seed, $drawn) as $name => $value) {
+                // What the correction does not touch also stays as it was, with the digits the student saw.
+                $issame = isset($stored[$name], $old[$name]) && $old[$name] === $value;
+                $result['_var_' . $name] = $issame ? $stored[$name] : $value;
+            }
+        } catch (cas_exception $e) {
+            return $data;
+        }
+        return $result;
+    }
+
+    /**
+     * Calculate the random variables anew.
+     *
+     * @param int $seed
+     * @param string[] $kept name => plain CAS text: values that are not calculated.
+     * @return string[] name => plain CAS text.
+     * @throws cas_exception
+     */
+    private function calculate_variables(int $seed, array $kept): array {
+        $env = $this->new_environment();
+        random_variables::evaluate((string)$this->randomvars, $env, $seed, $this->get_student_variables(), $kept);
+        return array_map([printer::class, 'plain'], $env->get_vars());
+    }
+
     /**
      * Find a random variable with an undefined numerical value, such as 1/0 or ln(0).
      *
@@ -317,7 +385,9 @@ class qtype_algebrapro_question extends question_graded_automatically implements
                     throw new cas_exception('toolong', (string)parser::MAXLENGTH);
                 }
                 if ($input['type'] === 'units') {
-                    [, , $num, $unit] = unit_engine::quantity(str_replace(',', $this->allowdecimalcomma ? '.' : ',', $raw));
+                    [, , $num, $unit] = unit_engine::quantity(
+                        $this->allowdecimalcomma ? unit_engine::decimal_points($raw) : $raw
+                    );
                     $result['latex'] = printer::latex(parser::parse_author(input_normalizer::normalise($num))) .
                         '\\ \\mathrm{' . str_replace(['*', '^'], ['\\cdot ', '^'], $unit) . '}';
                     $result['plain'] = $num . ' ' . $unit;

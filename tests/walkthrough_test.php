@@ -69,6 +69,20 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $this->check_current_mark(1);
     }
 
+    /**
+     * "Clear incorrect responses" empties the wrong box and keeps the right one as it was typed.
+     */
+    public function test_clear_wrong_keeps_right_answers(): void {
+        $q = \test_question_maker::make_question('algebrapro', 'twoparts');
+        $this->start_attempt_at_question($q, 'interactive', 1);
+        $this->process_submission(['ans1' => '2 + 1', 'ans2' => '5', '-submit' => 1]);
+        $this->process_submission(['-tryagain' => 1]);
+        $this->process_submission(['ans1' => '2 + 1', 'ans2' => '5', '-submit' => 1]);
+        $this->render();
+        $this->assertMatchesRegularExpression('/type="hidden" name="[^"]*ans1" value="2 \+ 1"/', $this->currentoutput);
+        $this->assertMatchesRegularExpression('/type="hidden" name="[^"]*ans2" value=""/', $this->currentoutput);
+    }
+
     public function test_two_parts_inline_feedback(): void {
         $q = \test_question_maker::make_question('algebrapro', 'twoparts');
         $this->start_attempt_at_question($q, 'adaptive', 2);

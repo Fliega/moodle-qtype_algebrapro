@@ -136,10 +136,17 @@ final class random_variables {
      * @param environment $env
      * @param int|null $seed Seed for random functions, or null when random functions are not allowed.
      * @param string[] $studentvars Names of the student variables (cannot be assigned).
+     * @param string[] $kept name => plain CAS text: values that replace the ones calculated here.
      * @return string[] Names assigned, in order.
      * @throws cas_exception With the line number in the parameter.
      */
-    public static function evaluate(string $text, environment $env, ?int $seed, array $studentvars): array {
+    public static function evaluate(
+        string $text,
+        environment $env,
+        ?int $seed,
+        array $studentvars,
+        array $kept = []
+    ): array {
         $names = [];
         $env->set_random($seed === null ? null : new \Random\Randomizer(new \Random\Engine\Mt19937($seed)));
         try {
@@ -153,6 +160,9 @@ final class random_variables {
                     }
                     $value = $env->evaluate($st['expr']);
                     $env->set($st['name'], simplifier::simplify($value));
+                    if (isset($kept[$st['name']])) {
+                        $env->set($st['name'], parser::parse_author($kept[$st['name']], $env->function_names()));
+                    }
                     $names[] = $st['name'];
                 } catch (cas_exception $e) {
                     throw new cas_exception('instatement', ['line' => $st['line'], 'name' => $st['name'],
@@ -163,6 +173,35 @@ final class random_variables {
             $env->set_random(null);
         }
         return $names;
+    }
+
+    /**
+     * Names of the variables that are drawn at random.
+     *
+     * @param string $text
+     * @return string[]|null Null when the stored value of a variable does not tell what was drawn: when a function draws, or
+     *                       when a drawn variable is assigned again.
+     * @throws cas_exception
+     */
+    public static function drawn_names(string $text): ?array {
+        $drawn = [];
+        $count = [];
+        foreach (self::statements($text) as $st) {
+            $name = $st['name'];
+            $count[$name] = ($count[$name] ?? 0) + 1;
+            if (preg_match('/\b(?:' . implode('|', functions::RANDOM) . ')\s*\(/', $st['expr'])) {
+                if ($st['params'] !== null) {
+                    return null;
+                }
+                $drawn[$name] = $name;
+            }
+        }
+        foreach ($drawn as $name) {
+            if ($count[$name] > 1) {
+                return null;
+            }
+        }
+        return array_values($drawn);
     }
 
     /**

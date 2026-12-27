@@ -188,13 +188,10 @@ final class structure {
     public static function comass_signature(node $n): string {
         switch ($n->type) {
             case node::NUM:
-                return number::format($n->value);
+                return $n->value < 0 ? 'neg(' . number::format(-$n->value) . ')' : number::format($n->value);
             case node::SYM:
                 return $n->value;
             case node::NEG:
-                if ($n->args[0]->is_num()) {
-                    return number::format(-$n->args[0]->value);
-                }
                 return 'neg(' . self::comass_signature($n->args[0]) . ')';
             case node::OP:
                 if ($n->value === '+' || $n->value === '-') {
@@ -205,9 +202,10 @@ final class structure {
                 }
                 if ($n->value === '*' || $n->value === '/') {
                     $factors = [];
-                    self::flatten_product($n, false, $factors);
+                    $signs = self::flatten_product($n, false, $factors);
                     sort($factors);
-                    return '*(' . implode(',', $factors) . ')';
+                    // A sign belongs to the whole product: -2*x, -(2*x) and 2*(-x) differ only in where it is written.
+                    return str_repeat('neg(', $signs) . '*(' . implode(',', $factors) . ')' . str_repeat(')', $signs);
                 }
                 return '^(' . self::comass_signature($n->args[0]) . ',' . self::comass_signature($n->args[1]) . ')';
             default:
@@ -240,15 +238,24 @@ final class structure {
      * @param node $n
      * @param bool $invert
      * @param string[] $out
+     * @return int Number of minus signs taken out of the factors.
      */
-    private static function flatten_product(node $n, bool $invert, array &$out): void {
+    private static function flatten_product(node $n, bool $invert, array &$out): int {
+        if ($n->type === node::NEG) {
+            return 1 + self::flatten_product($n->args[0], $invert, $out);
+        }
+        if ($n->is_num() && $n->value < 0) {
+            return 1 + self::flatten_product(node::num(-$n->value), $invert, $out);
+        }
         if ($n->is_op('*') || $n->is_op('/')) {
+            $signs = 0;
             foreach ($n->args as $i => $a) {
-                self::flatten_product($a, $invert xor ($n->value === '/' && $i > 0), $out);
+                $signs += self::flatten_product($a, $invert xor ($n->value === '/' && $i > 0), $out);
             }
-            return;
+            return $signs;
         }
         $sig = self::comass_signature($n);
         $out[] = $invert ? 'inv(' . $sig . ')' : $sig;
+        return 0;
     }
 }

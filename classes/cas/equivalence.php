@@ -32,6 +32,8 @@ namespace qtype_algebrapro\cas;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class equivalence {
+    /** @var float Share of a value that is rounding noise: 1.05 is within 0.05 of 1, although 1.05 - 1 > 0.05 for a computer. */
+    public const ROUNDING = 1e-12;
     /** @var int Number of agreeing points required. */
     public const PROBES = 16;
     /** @var int Maximum points tried. */
@@ -107,6 +109,9 @@ final class equivalence {
         $random = new \Random\Randomizer(new \Random\Engine\Mt19937(crc32($a->signature() . '|' . $b->signature())));
         $valid = 0;
         $ratio = null;
+        $points = [];
+        $difference = 0.0;
+        $size = 0.0;
         $tries = $symbols ? self::MAXTRIES : 1;
         // One evaluation visits every node, but is much cheaper than a rewriting step.
         $work = 1 + (($a->size() + $b->size()) >> 3);
@@ -139,19 +144,69 @@ final class equivalence {
                 $r = $va / $vb;
                 if ($ratio === null) {
                     $ratio = $r;
-                } else if (!self::close($r, $ratio, $tolerance)) {
+                } else if (abs($r - $ratio) > self::allowed(max(abs($r), abs($ratio)), $tolerance)) {
                     return false;
                 }
             } else if (!self::close($va, $vb, $tolerance)) {
                 return false;
+            } else {
+                $points[] = $point;
+                $difference = max($difference, abs($va - $vb));
+                $size = max($size, abs($va), abs($vb));
             }
             $valid++;
         }
         if ($valid >= self::MINVALID || (!$symbols && $valid === 1)) {
-            return true;
+            if ($size >= 1.0 || $difference <= self::allowed($size, $tolerance)) {
+                return true;
+            }
+            // Rounding errors of the calculation count too: they are relative to the largest number that occurs in it.
+            // So sin(pi) is 0, but 1.6*10^-19 is neither 0 nor 9.1*10^-31.
+            foreach ($points as $point) {
+                budget::spend($work);
+                $size = max($size, self::magnitude($a, $point), self::magnitude($b, $point));
+            }
+            return $difference <= ($tolerance + self::ROUNDING) * $size;
         }
         // Too few points in the common domain to decide: fall back to structure.
         return simplifier::simplify($a)->signature() === simplifier::simplify($b)->signature();
+    }
+
+    /**
+     * Largest number that occurs while an expression is evaluated, where parts can cancel each other.
+     *
+     * @param node $n
+     * @param float[] $point Values of the variables.
+     * @return float
+     */
+    private static function magnitude(node $n, array $point): float {
+        $value = abs(evaluator::evaluate($n, $point));
+        if (!$n->args) {
+            return $value;
+        }
+        $parts = array_map(fn(node $arg) => self::magnitude($arg, $point), $n->args);
+        if ($n->type === node::NEG || $n->is_op('+') || $n->is_op('-')) {
+            return max($parts);
+        }
+        if ($n->is_op('*')) {
+            return array_product($parts);
+        }
+        if ($n->is_op('/')) {
+            foreach (array_slice($n->args, 1) as $divisor) {
+                $parts[0] /= abs(evaluator::evaluate($divisor, $point));
+            }
+            return $parts[0];
+        }
+        if ($n->is_op('^')) {
+            $exponent = evaluator::evaluate($n->args[1], $point);
+            return $exponent > 0 ? $parts[0] ** $exponent : $value;
+        }
+        return match ($n->value) {
+            'sqrt' => sqrt($parts[0]),
+            'sin', 'cos', 'tan', 'cot', 'asin', 'acos', 'atan', 'sinh', 'tanh', 'asinh', 'acosh', 'atanh',
+            'ln', 'log', 'log10', 'abs' => max($value, $parts[0]),
+            default => $value,
+        };
     }
 
     /**
@@ -173,6 +228,20 @@ final class equivalence {
     }
 
     /**
+     * Largest difference between two numbers that count as equal.
+     *
+     * The tolerance is relative above 1 and absolute below, but small numbers may differ by at most a thousandth, or by
+     * the tolerance if that is more. So 0.01667 is 1/60, but 0 is not 6.6*10^-34.
+     *
+     * @param float $size Absolute value of the larger number.
+     * @param float $tolerance
+     * @return float
+     */
+    private static function allowed(float $size, float $tolerance): float {
+        return max($tolerance * $size, min($tolerance, $size / 1000)) + self::ROUNDING * $size;
+    }
+
+    /**
      * Are two numbers equal within a relative tolerance (absolute near zero)?
      *
      * @param float $a
@@ -181,6 +250,6 @@ final class equivalence {
      * @return bool
      */
     public static function close(float $a, float $b, float $tolerance): bool {
-        return abs($a - $b) <= $tolerance * max(1.0, abs($a), abs($b));
+        return abs($a - $b) <= ($tolerance + self::ROUNDING) * max(1.0, abs($a), abs($b));
     }
 }

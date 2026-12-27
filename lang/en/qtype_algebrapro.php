@@ -81,6 +81,7 @@ $string['atopt_tolerance'] = 'Tolerance, such as 0.01';
 $string['atopt_variable'] = 'Variable, such as x';
 $string['backtolist'] = 'Back to the list';
 $string['brokenquestion'] = 'This question cannot be shown because its settings are missing. Ask the teacher or administrator to edit and save the question again.';
+$string['cannotregraderenamed'] = 'an answer box has another name, so the answers would no longer belong to a box';
 $string['columns'] = 'Columns';
 $string['columnvector'] = 'Column vector';
 $string['compatibility'] = 'Compatibility status';

@@ -17,6 +17,7 @@
 namespace qtype_algebrapro;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use qtype_algebrapro\local\definition;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -82,5 +83,64 @@ final class backup_test extends \advanced_testcase {
             $this->assertEquals($original->$field, $copy->$field, $field);
         }
         $this->assertSame('algebrapro', $DB->get_field('question', 'qtype', ['id' => $copy->questionid]));
+    }
+
+    /**
+     * Links in the feedback of a response tree lead to the activity of the new course.
+     */
+    public function test_links_in_the_feedback_of_response_trees(): void {
+        global $CFG, $DB, $USER;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $quiz = $this->getDataGenerator()->create_module('quiz', ['course' => $course->id]);
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category(['contextid' => \context_module::instance($quiz->cmid)->id]);
+        $question = $generator->create_question('algebrapro', 'chainrule', ['category' => $category->id]);
+        quiz_add_quiz_question($question->id, $quiz);
+
+        $feedback = static fn(int $cmid): string => '<p>Read "A & B", p<0.05, \\(\\frac{1}{2}\\): <a class="btn" href="'
+            . $CFG->wwwroot . '/mod/page/view.php?id=' . $cmid . '">Überblick</a> and '
+            . '<a href="https://example.com/mod/page/view.php?id=' . $cmid . "\">\nanother site</a></p>";
+        $prts = definition::decode_prts($DB->get_field('qtype_algebrapro_options', 'prts', ['questionid' => $question->id]));
+        $prts[0]['nodes'][0]['true']['feedback'] = $feedback((int)$page->cmid);
+        $DB->set_field('qtype_algebrapro_options', 'prts', \qtype_algebrapro::encode_json($prts), ['questionid' => $question->id]);
+
+        $bc = new \backup_controller(
+            \backup::TYPE_1COURSE,
+            $course->id,
+            \backup::FORMAT_MOODLE,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_IMPORT,
+            $USER->id
+        );
+        $backupid = $bc->get_backupid();
+        $bc->execute_plan();
+        $bc->destroy();
+        $newcourseid = \restore_dbops::create_new_course('Restored', 'R2', $course->category);
+        $rc = new \restore_controller(
+            $backupid,
+            $newcourseid,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_IMPORT,
+            $USER->id,
+            \backup::TARGET_NEW_COURSE
+        );
+        $this->assertTrue($rc->execute_precheck());
+        $rc->execute_plan();
+        $rc->destroy();
+
+        $newpages = get_fast_modinfo($newcourseid)->get_instances_of('page');
+        $newcmid = (int)reset($newpages)->id;
+        $this->assertNotEquals($page->cmid, $newcmid);
+        $copy = $DB->get_field_select('qtype_algebrapro_options', 'prts', 'questionid <> ?', [$question->id], MUST_EXIST);
+        json_decode($copy, true, 512, JSON_THROW_ON_ERROR);
+        $prts[0]['nodes'][0]['true']['feedback'] = str_replace(
+            $CFG->wwwroot . '/mod/page/view.php?id=' . $page->cmid,
+            $CFG->wwwroot . '/mod/page/view.php?id=' . $newcmid,
+            $feedback((int)$page->cmid)
+        );
+        $this->assertSame($prts, definition::decode_prts($copy));
     }
 }
