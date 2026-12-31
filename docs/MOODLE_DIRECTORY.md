@@ -10,7 +10,7 @@ Maths question type for Moodle quizzes. Marks algebraic expressions, derivatives
 
 ## Description
 
-`Question type` `question/type/algebrapro`
+`Question type [question/type/algebrapro]`
 
 2x+2, 2(x+1) and 2+2x are the same answer, and this question type knows it. AlgebraPro marks maths in Moodle quizzes by its meaning. It needs no other plugin and no separate algebra server.
 
