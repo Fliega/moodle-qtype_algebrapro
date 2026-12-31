@@ -1,4 +1,4 @@
-# Listing for the Moodle plugins directory
+# Listing for the Moodle Marketplace
 
 ## Name
 
@@ -48,9 +48,17 @@ I have tried it with 300 students and 15 questions, in Chrome. Safari, Firefox a
 
 Answers are marked on your own server and belong to the quiz attempt, so Moodle exports and deletes them with it. The plugin remembers the form settings a teacher used last. It contacts no outside service. The MathJax filter of Moodle loads its files from a public network unless your site hosts them.
 
-## Picture
+## Pictures
 
-The header drawing of the README, as a still PNG in the ratio 2:1.
+The first picture is the header drawing of the README as a still PNG. The others are screenshots of a running Moodle, in this order:
+
+1. AlgebraPro. A rectangle has the sides x and 1. What is its perimeter? 2(x+1), 2x+2 and 2+2x all get 100 percent. 2x+1 gets 40 percent and the hint: you counted the side of length 1 only once.
+2. A maths question in a quiz: a rectangle has the sides x and 1. The student has typed 2(x+1), and a preview shows it as a formula. A keypad offers fractions, roots, powers and functions.
+3. Review of the answer 2x+1. It gets 40 percent with the sentence that the side of length 1 was counted only once. The correct answer 2x+2 is shown below.
+4. A physics question in two parts. The speed in (a) is wrong and gets 0 percent. The energy in (b) is right for that speed and gets 100 percent, so the student has 1 of 2 marks.
+5. The dialogue for entering a matrix. The student has chosen two rows and two columns and typed 4, 8, 6 and 0. A preview shows the matrix, and a check confirms its size.
+6. Part of the editing form for teachers. The second test compares the answer with 2x+1. If it matches, the score is 0.4 and the student reads a sentence about the forgotten side.
+7. Random variables in the editing form, for example a speed from 4 to 9. Below, variant 1 is previewed with its values, the question text and the model answers, which both get 100 percent.
 
 ## Tags
 
