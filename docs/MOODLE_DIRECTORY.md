@@ -6,69 +6,62 @@ AlgebraPro: maths question type with algebraic answers
 
 ## Short summary
 
-Maths question type for Moodle 5.0 to 5.3: marks algebraic expressions, matrices, numbers and units automatically, with random values and partial credit. No separate algebra server is needed.
+Maths question type for Moodle quizzes. Marks algebraic expressions, derivatives, matrices, numbers and units by their meaning, with random values and partial marks. No Maxima or separate algebra server. Moodle 5.0 to 5.3.
 
 ## Description
 
-2(x+1), 2x+2 and 2+2x are the same answer. A question that compares text accepts one of them, and the teacher types in the others by hand until the list is long and still incomplete.
+The sides of a rectangle are x and 1. What is its perimeter?
 
-AlgebraPro compares what an answer means mathematically. It is made for algebra, calculus, linear algebra and science courses at school and in the first years of university.
+One student types 2x+2, the next one 2(x+1), a third 2+2x. All three are right. If your quiz compares text, you have to think of every spelling beforehand, and you will forget one.
 
-### Marking rules you can choose
+AlgebraPro is a question type for the Moodle quiz that compares what the answers mean. It is made for maths, physics and chemistry courses at school and in the first years of university.
 
-All answers are marked automatically. Seventeen tests are available, among them:
+**And the student who types 2x+1?**
 
-- equivalent to the model answer, in any form
-- fully expanded, or factorised, when the form matters
-- the derivative or an antiderivative of a given function
-- a number within a relative or absolute tolerance, or with the right significant figures
-- a quantity with a unit
-- a matrix with the right entries
+This student has counted the side of length 1 only once. You can plan for such a mistake: if the answer is 2x+1, give 40 percent and write one sentence about the forgotten side. The student gets a useful hint instead of a red cross, and you do not have to mark anything.
 
-Tests are joined in a response tree. If the first test fails, the next can check for a typical mistake, for example a forgotten inner derivative, and give 40 percent with a hint about the chain rule. A question can have several answer boxes and several weighted trees, so later parts can be marked on the student's own earlier result.
+You build this as a small tree. The first test asks whether the answer is right. If not, the next test looks for a typical mistake, and so on. There are 17 tests. Some accept any form. Others want the result factorised or expanded, a number within a tolerance or with the right number of significant figures, a value with its unit, or a matrix. A question can have several boxes, and a later part can be marked with the student's own earlier result.
 
-### A different version for every student
+**Everybody gets other numbers**
 
-Define random numbers, matrices and values calculated from them. Regrading and review use the same values as the attempt. Before anybody sees the question, a stress test goes through all versions, up to 1000, and reports divisions by zero and model answers that would be marked wrong.
+Put random numbers into the question and each student gets their own version. The numbers stay the same in the review and when you regrade. Before you use the question, let the stress test run through its versions, up to 1000. It finds the one where you divide by zero before your students do.
 
-Ten starter templates cover topics such as derivatives, factorising, integrals, matrix products, units and significant figures.
+**Do you already use STACK?**
 
-### Typing maths as a student
+Then you may not need this plugin. STACK works with Maxima and can do more mathematics. AlgebraPro runs in PHP inside Moodle, so there is nothing else to install and look after, but its engine is smaller. It does not solve equations, find limits, integrate symbolically or draw graphs. (It can still mark an integral, by differentiating the answer.)
 
-A preview shows the typed answer as a formula and explains problems such as a missing bracket. A keypad inserts fractions, roots and powers, and matrices are filled in on a grid. Implicit multiplication works, and a decimal comma can be allowed.
+If you want to compare, managers can copy existing STACK questions. A list shows which ones are ready and which need work. The originals are not changed, and STACK does not have to be installed: an XML export is enough.
 
-### Moving from STACK
+**Writing the first question**
 
-If your site has STACK questions, managers can open Migrate STACK questions, see which ones convert fully and which need work, and copy them. XML exports can be imported too. The originals and all student attempts stay as they are. Questions that use plots, JSXGraph, equation solving or symbolic limits need changes by hand, and the report names the parts concerned.
+Start from one of the ten templates, for example derivatives or units. Choose Preview variant, answer it yourself, rightly and wrongly, and look at the marks. While typing, students see their answer as a formula. This uses the MathJax filter of Moodle, so check that it is on. A keypad helps with roots, powers and matrices, and you can allow the decimal comma.
 
-### Installation and first question
+**Before you install**
 
-1. Install the plugin. PHP 8.2 or later is required, but no other software or plugin.
-2. Check that the MathJax filter of Moodle is on. Without it, formulas in the preview appear as plain text.
-3. Review tolerance, decimal comma and keypad under Site administration > Plugins > Question types > AlgebraPro > Settings.
-4. In a question bank, create an AlgebraPro question and pick a starter template.
-5. Choose Preview variant, run the stress test, save, and add the question to a quiz.
+You need Moodle 5.0 or later and PHP 8.2 or later, but no other plugin. Moodle 4.5 and the Moodle app are not supported. Tolerance, decimal comma and keypad are set under Site administration > Plugins > Question types > AlgebraPro.
 
-### Access and privacy
+Where algebra alone does not settle whether two answers are the same, AlgebraPro compares them at several random points. Two expressions that differ only in a single point count as equal.
 
-Teachers need only the usual question bank permissions. The migration page has its own capability, `qtype/algebrapro:migrate`, given to managers by default.
+I have tried it with 300 students and 15 questions, in Chrome. Safari, Firefox and screen readers have not been tried with this version.
 
-Answers are evaluated on your Moodle server and stored with the quiz attempt. The plugin itself contacts no outside service. Moodle's MathJax filter loads its program files from a public delivery network unless your site hosts them; this is a setting of that filter. AlgebraPro remembers the form settings an author used last and includes them in Privacy API exports. Export and deletion of student answers are handled by Moodle itself.
+**Personal data**
 
-### What the engine cannot do
+Answers are marked on your own server and belong to the quiz attempt, so Moodle exports and deletes them with it. The plugin remembers the form settings a teacher used last. It contacts no outside service. The MathJax filter of Moodle loads its files from a public network unless your site hosts them.
 
-- It does not solve equations, find limits or integrate symbolically. To mark an integral, it differentiates the student's answer.
-- Where simplification does not settle a comparison, both expressions are evaluated at several random points. Two expressions that differ only at single points count as equal.
-- Extremely large answers stop at a work limit and do not pass the test.
-- Graphs cannot be drawn or shown by the question type.
-- Moodle 4.5 and the Moodle App are not supported.
+## Picture
+
+The header drawing of the README, as a still PNG in the ratio 2:1.
 
 ## Tags
 
 maths question, algebra, calculus, question type, matrix, random variables, units, STACK migration
 
+## Privacy field
+
+Answers are evaluated on your Moodle server and stored with the quiz attempt; Moodle itself exports and deletes them. The form settings an author used last are stored as user preferences and exported by the Privacy API. The plugin contacts no outside service. The MathJax filter of Moodle loads its program files from a public delivery network unless your site hosts them.
+
 ## Links
 
-- Source code: https://github.com/Fliega/moodle-qtype_algebrapro
+- Source code: https://fliega.github.io/#plugin=moodle-qtype_algebrapro
 - Documentation: https://github.com/Fliega/moodle-qtype_algebrapro#readme
 - Issue tracker: https://github.com/Fliega/moodle-qtype_algebrapro/issues
