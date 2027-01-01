@@ -12,6 +12,11 @@ Notes for administrators and developers who move between versions of AlgebraPro.
 Changes that need action, and changes to an API or the database, are listed here by version from now on. Earlier ones are
 described in the changelog.
 
+## 1.0.6
+
+No step is needed. A regrade can raise the mark of answers that were read wrongly before: raised digits such as `x¹²`, and decimal
+commas in the brackets of a function, such as `sin(0,5)`.
+
 ## 1.0.5
 
 - **Answer boxes for units.** The update sets boxes back to "Value with units" that the editing form had turned into

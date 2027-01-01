@@ -65,19 +65,20 @@ App are not supported. After an update from before 1.0.5, read [UPGRADING.md](UP
 ## Quality
 
 <details>
-<summary>184 unit tests, 300 students, and 4,135 inputs compared between preview and server. Not tried on Safari or Firefox.</summary>
+<summary>264 unit tests, 300 students, and 4,135 inputs compared between preview and server. Not tried on Safari or Firefox.</summary>
 
 <br>
 
-| What | How much (version 1.0.5) |
+| What | How much (version 1.0.6; the rows marked * were measured with 1.0.5) |
 |---|---|
-| Unit tests | 184 tests with 625 checks, Moodle 5.3 (PostgreSQL and MariaDB) |
-| Browser tests | 7 scenarios with 87 steps in Chrome, Moodle 5.3 |
-| Mathematics | 206 pairs of inputs with the same meaning and 147 with another one; 4,135 inputs read by preview and server and compared; 200,000 pairs of numbers from 1e-40 to 1e6 |
-| Trial | 300 students, 15 questions, two quizzes with 300 attempts each, with reports, regrading, backup and restore |
-| Update from 1.0.4 | 600 attempts kept marks and texts; a regrade of 9,000 answers changed only wrong answers for very small numbers |
-| Outages | server slow, silent or refusing, and session ended, while a question was edited |
-| Security | called as manager, teacher, tutor of one group, teacher without a group, student and visitor |
+| Unit tests | 264 tests with 864 checks, Moodle 5.3, PostgreSQL and MariaDB |
+| Browser tests | 9 scenarios with 127 steps in Chrome on Moodle 5.3, with accessibility checks |
+| JavaScript | 90 tests of the scripts of the page with Node, among them slow, silent and refusing servers |
+| Mathematics * | 206 pairs of inputs with the same meaning and 147 with another one; 4,135 inputs read by preview and server and compared; 200,000 pairs of numbers from 1e-40 to 1e6 |
+| Trial * | 300 students, 15 questions, two quizzes with 300 attempts each, with reports, regrading, backup and restore |
+| Update from 1.0.4 * | 600 attempts kept marks and texts; a regrade of 9,000 answers changed only wrong answers for very small numbers |
+| Outages * | server slow, silent or refusing, and session ended, while a question was edited |
+| Security * | called as manager, teacher, tutor of one group, teacher without a group, student and visitor |
 
 Also not tested: screen readers in this version, Moodle on Windows servers, more than 300 students at the same moment. The [test
 plan](https://github.com/Fliega/moodle-qtype_algebrapro/blob/main/docs/TEST_PLAN.md) has all cases and measured times.

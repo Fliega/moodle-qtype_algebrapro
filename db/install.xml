@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<!-- This file is part of the qtype_algebrapro plugin for Moodle. Copyright 2026 Fliega (https://github.com/Fliega), author Fliega, GNU GPL v3 or later. -->
+<!-- This file is part of the qtype_algebrapro plugin for Moodle. Copyright 2026 Fliega (http://fliega.com), author Fliega, GNU GPL v3 or later. -->
 <XMLDB PATH="question/type/algebrapro/db" VERSION="20261214" COMMENT="XMLDB file for the AlgebraPro question type"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../../lib/xmldb/xmldb.xsd"

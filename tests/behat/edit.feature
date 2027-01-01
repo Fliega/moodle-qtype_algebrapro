@@ -1,4 +1,4 @@
-# Copyright 2026 Fliega (https://github.com/Fliega), author Fliega.
+# Copyright 2026 Fliega (http://fliega.com), author Fliega.
 @qtype @qtype_algebrapro
 Feature: Create and edit AlgebraPro questions
   As a teacher

@@ -26,7 +26,7 @@ use qtype_algebrapro\cas\castext;
  * Evaluate one variant of a question that is being edited (the variant simulator).
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -118,7 +118,7 @@ class preview_variant extends editing_base {
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'ok' => new external_value(PARAM_BOOL, 'The variant has no problems'),
-            'problems' => new external_multiple_structure(new external_value(PARAM_TEXT, 'Problem')),
+            'problems' => new external_multiple_structure(new external_value(PARAM_RAW, 'Problem, plain text')),
             'variables' => new external_multiple_structure(new external_single_structure([
                 'name' => new external_value(PARAM_ALPHANUMEXT, 'Variable name'),
                 'value' => new external_value(PARAM_RAW, 'Value in CAS syntax'),

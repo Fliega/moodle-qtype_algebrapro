@@ -20,7 +20,7 @@
  * element, so several AlgebraPro questions on one page do not interfere.
  *
  * @module     qtype_algebrapro/input
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -45,7 +45,7 @@ export const insertAtCursor = (field, snippet) => {
     const end = field.selectionEnd ?? field.value.length;
     const selected = field.value.slice(start, end);
     const marker = snippet.indexOf('|');
-    const text = snippet.replace('|', selected);
+    const text = snippet.replace('|', () => selected);
     field.value = field.value.slice(0, start) + text + field.value.slice(end);
     const cursor = start + (marker < 0 ? text.length : marker + selected.length);
     field.focus();
@@ -77,6 +77,15 @@ const setupInput = (wrapper, root) => {
 
     const show = (el, visible) => el && el.classList.toggle('d-none', !visible);
 
+    const mark = (invalid) => {
+        field.classList.toggle('is-invalid', invalid);
+        if (invalid) {
+            field.setAttribute('aria-invalid', 'true');
+        } else {
+            field.removeAttribute('aria-invalid');
+        }
+    };
+
     const update = async() => {
         const value = field.value;
         if (value === lastValue && !area.dataset.dirty) {
@@ -104,8 +113,7 @@ const setupInput = (wrapper, root) => {
             show(ok, true);
             show(preview, true);
             show(error, false);
-            field.classList.remove('is-invalid');
-            field.removeAttribute('aria-invalid');
+            mark(false);
         } else if (result.status === 'invalid') {
             // The old preview goes at once: the message may take a moment, or never come without a connection.
             show(ok, false);
@@ -121,6 +129,7 @@ const setupInput = (wrapper, root) => {
             show(ok, false);
             show(preview, false);
             show(error, false);
+            mark(false);
         }
     };
 
@@ -131,11 +140,7 @@ const setupInput = (wrapper, root) => {
         });
         // Mark the field invalid only when the student leaves it, so typing is not interrupted.
         field.addEventListener('blur', () => {
-            const result = parse(field.value, options);
-            field.classList.toggle('is-invalid', result.status === 'invalid');
-            if (result.status === 'invalid') {
-                field.setAttribute('aria-invalid', 'true');
-            }
+            mark(parse(field.value, options).status === 'invalid');
         });
     }
 
@@ -148,6 +153,8 @@ const setupInput = (wrapper, root) => {
             keypad.classList.toggle('d-none', !open);
             toggle.querySelector('[aria-hidden]').textContent = open ? '−' : '+';
         });
+        // A second click while the dialogue is loading must not open another one.
+        let opening = false;
         keypad.addEventListener('click', (e) => {
             const key = e.target.closest('.qap-key');
             if (!key) {
@@ -155,8 +162,13 @@ const setupInput = (wrapper, root) => {
             }
             e.preventDefault();
             if (key.classList.contains('qap-matrix-open')) {
-                import('qtype_algebrapro/matrix_builder').then((builder) => builder.open(field, options, key))
-                    .catch(Notification.exception);
+                if (!opening) {
+                    opening = true;
+                    import('qtype_algebrapro/matrix_builder').then((builder) => builder.open(field, options, key))
+                        .catch(Notification.exception).finally(() => {
+                            opening = false;
+                        });
+                }
                 return;
             }
             insertAtCursor(field, key.dataset.insert);

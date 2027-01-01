@@ -49,7 +49,7 @@ use qtype_algebrapro\cas\unit_engine;
  * Tests for the algebra engine: parsing, printing, answer tests, random variables and response trees.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_algebrapro\cas\parser
@@ -103,6 +103,48 @@ final class cas_test extends \advanced_testcase {
     #[DataProvider('parse_provider')]
     public function test_parse_student(string $input, string $plain): void {
         $this->assertSame($plain, str_replace(' ', '', printer::plain($this->student($input))));
+    }
+
+    /**
+     * The server and the page (tests/js) read these answers in the same way.
+     *
+     * @return array
+     */
+    public static function answers_provider(): array {
+        $answers = json_decode(file_get_contents(__DIR__ . '/fixtures/answers.json'), true);
+        return array_combine(array_column($answers, 'text'), array_map(fn(array $answer): array => [$answer], $answers));
+    }
+
+    /**
+     * Raised digits, spaces of other alphabets, decimal commas and units.
+     *
+     * @param array $answer
+     */
+    #[DataProvider('answers_provider')]
+    public function test_answers_as_typed(array $answer): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
+        $question = \test_question_maker::make_question('algebrapro', 'derivative');
+        $question->allowdecimalcomma = $answer['comma'] ?? true;
+        $input = ['name' => 'ans1', 'type' => $answer['type'] ?? 'algebraic'];
+        $read = fn(string $text): array => $question->validate_input($input, $text);
+        $result = $read($answer['text']);
+        if (!empty($answer['blank'])) {
+            $this->assertSame('blank', $result['status']);
+            return;
+        }
+        $error = $answer['error'] ?? '';
+        $this->assertSame($error === '' ? 'valid' : 'invalid', $result['status'], $result['error']);
+        if ($error !== '') {
+            $start = explode('{$a', get_string_manager()->load_component_strings('qtype_algebrapro', 'en')['err_' . $error])[0];
+            $this->assertStringStartsWith($start, $result['error']);
+        }
+        if (isset($answer['plain'])) {
+            $this->assertSame($answer['plain'], str_replace(' ', '', $result['plain']));
+        }
+        if (isset($answer['same'])) {
+            $this->assertSame($read($answer['same'])['plain'], $result['plain']);
+        }
     }
 
     /**
@@ -396,6 +438,40 @@ final class cas_test extends \advanced_testcase {
     }
 
     /**
+     * Formulas the author wrote without values of the question are not changed.
+     */
+    public function test_castext_leaves_other_formulas_alone(): void {
+        $env = new environment('x');
+        random_variables::evaluate('a = 1', $env, 1, ['x']);
+        foreach (['\(U = 1 V\)', '\(10 - 0 = 10\)', '\(x^1 + 0\)', '$1 m$', '\(\{1 a, 2 b\}\)'] as $math) {
+            $this->assertSame($math . ', a = 1', castext::render($math . ', a = {a}', $env));
+        }
+    }
+
+    /**
+     * Values of more than one digit stay together as an exponent, an index or a part of a fraction.
+     */
+    public function test_castext_keeps_the_braces_of_latex(): void {
+        $env = new environment('x');
+        random_variables::evaluate("a = 12\nb = 35\nc = -2\ns = x + 1", $env, 1, ['x']);
+        foreach (
+            [
+                '\(x^{a}\)' => '\(x^{12}\)',
+                '\(x^{@a@}\)' => '\(x^{12}\)',
+                '\(t_{a}\)' => '\(t_{12}\)',
+                '\(\frac{a}{b}\)' => '\(\frac{12}{35}\)',
+                '\(\frac{@a@}{@b@}\)' => '\(\frac{12}{35}\)',
+                '\(\sqrt{a}\)' => '\(\sqrt{12}\)',
+                '\({a}x + {c}\)' => '\(12x - 2\)',
+                '\(3{s}\)' => '\(3\left(x + 1\right)\)',
+                '\({s} = 2{s}\)' => '\(x + 1 = 2\left(x + 1\right)\)',
+            ] as $text => $expected
+        ) {
+            $this->assertSame($expected, castext::render($text, $env));
+        }
+    }
+
+    /**
      * Units: conversion and incompatible quantities.
      */
     public function test_units(): void {
@@ -653,6 +729,10 @@ final class cas_test extends \advanced_testcase {
         $this->assertNull(\qtype_algebrapro\local\tolerance::parse('abc'));
         $this->assertSame('0.00001', \qtype_algebrapro\local\tolerance::format(1.0E-5));
         $this->assertSame('0.25', \qtype_algebrapro\local\tolerance::format(0.25));
+        // The database stores eight decimals: anything smaller would be 0 there.
+        $smallest = \qtype_algebrapro\local\tolerance::parse('1e-8');
+        $this->assertSame('0.00000001', \qtype_algebrapro\local\tolerance::format($smallest));
+        $this->assertNull(\qtype_algebrapro\local\tolerance::parse('1e-9'));
     }
 
     /**

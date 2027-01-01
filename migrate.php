@@ -21,7 +21,7 @@
  * next to them in the same question category.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -38,7 +38,7 @@ $action = optional_param('action', '', PARAM_ALPHA);
 $contextid = optional_param('contextid', 0, PARAM_INT);
 $categoryid = optional_param('categoryid', 0, PARAM_INT);
 $status = optional_param('status', '', PARAM_ALPHA);
-$search = trim(optional_param('search', '', PARAM_TEXT));
+$search = trim(optional_param('search', '', PARAM_RAW));
 $page = optional_param('page', 0, PARAM_INT);
 
 admin_externalpage_setup('qtype_algebrapro_migrate', '', null, new moodle_url('/question/type/algebrapro/migrate.php'));
@@ -101,7 +101,7 @@ if ($action === 'duplicate') {
         if (!isset($data[$id])) {
             continue;
         }
-        $name = format_string($data[$id]['question']->name);
+        $name = format_string($data[$id]['question']->name, true, ['escape' => false]);
         try {
             $entry = get_question_bank_entry($id);
             $category = $DB->get_record('question_categories', ['id' => $entry->questioncategoryid], '*', MUST_EXIST);
@@ -137,7 +137,8 @@ if ($action === 'import') {
     qtype_algebrapro_subpage_navbar($baseurl);
     $PAGE->navbar->add(get_string('importstack', 'qtype_algebrapro'));
     $form = new \qtype_algebrapro\form\import_form(
-        new moodle_url($baseurl, ['action' => 'import']),
+        // As text, the address keeps its parameter, which brings people back to this form after they signed in again.
+        (new moodle_url($baseurl, ['action' => 'import']))->out(false),
         ['categories' => $groups]
     );
     if ($form->is_cancelled()) {
@@ -160,7 +161,7 @@ if ($action === 'import') {
                 'ready' => $item['status'] === stack_migrator::READY,
                 'review' => $item['status'] === stack_migrator::REVIEW,
                 'manual' => $item['status'] === stack_migrator::MANUAL,
-                'issues' => array_map(fn($i) => ['text' => strip_tags($i)], $item['issues']),
+                'issues' => array_map(fn($i) => ['text' => $i], $item['issues']),
             ];
         }
         echo $OUTPUT->render_from_template('qtype_algebrapro/migrate_import_result', [

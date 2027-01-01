@@ -20,12 +20,16 @@
  * Here the request fails with a message, and the form stays open.
  *
  * @module     qtype_algebrapro/request
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 import Config from 'core/config';
+import {getString} from 'core/str';
+
+/** @type {Promise<string>} Loaded with the page: when it is needed, there may be no connection. */
+const noanswer = getString('noanswer', 'qtype_algebrapro').catch(() => '');
 
 /** Longest wait for a reply, in milliseconds. */
 const TIMEOUT = 60000;
@@ -35,9 +39,10 @@ const TIMEOUT = 60000;
  *
  * @param {String} methodname Name of the function.
  * @param {Object} args Arguments.
- * @returns {Promise<Object>} Result.
+ * @returns {Promise<Object>} Result. Fails with a message for the author.
  */
 export const request = async(methodname, args) => {
+    let result = null;
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), TIMEOUT);
     try {
@@ -47,16 +52,19 @@ export const request = async(methodname, args) => {
             body: JSON.stringify([{index: 0, methodname, args}]),
             signal: abort.signal,
         });
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        }
-        const reply = await response.json();
-        const result = Array.isArray(reply) ? reply[0] : reply;
-        if (result.error) {
-            throw result.exception ?? result;
-        }
-        return result.data;
+        const reply = response.ok ? await response.json() : null;
+        result = Array.isArray(reply) ? reply[0] : reply;
+    } catch (e) {
+        // No connection, no answer in time, or an error page: the same advice for all of them.
+        result = null;
     } finally {
         clearTimeout(timer);
     }
+    if (!result) {
+        throw new Error(await noanswer);
+    }
+    if (result.error) {
+        throw new Error(result.exception?.message ?? await noanswer);
+    }
+    return result.data;
 };

@@ -38,7 +38,7 @@ require_once($CFG->dirroot . '/question/type/algebrapro/questiontype.php');
  * The STACK tables are created as temporary tables, so the tests run without qtype_stack.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_algebrapro\migrator\stack_migrator
@@ -249,5 +249,29 @@ final class migration_test extends \advanced_testcase {
         // The copy is recognised on the list.
         $rows = migration_list::rows(0, 0, 'ready', '')['rows'];
         $this->assertTrue($rows[0]->migrated);
+    }
+
+    /**
+     * A question with the longest possible name is recognised as copied too. Its issues and its name keep their signs.
+     */
+    public function test_long_name_and_signs(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $this->create_stack_tables();
+        $category = $this->getDataGenerator()->get_plugin_generator('core_question')->create_question_category();
+        $name = 'A & B, p < 0.05 ' . str_repeat('ä', 239);
+        $id = $this->create_stack_question($category, $name, 'p:x^3;', '3*x^2');
+        stack_migrator::duplicate($id, migration_list::SUFFIX);
+        $rows = migration_list::rows(0, 0, '', 'p < 0.05')['rows'];
+        $this->assertCount(1, $rows);
+        $this->assertTrue($rows[0]->migrated);
+
+        $rows[0]->conversion->issues = ['if a<b then c: no such function'];
+        $PAGE->set_url('/question/type/algebrapro/migrate.php');
+        $html = $PAGE->get_renderer('core')->render(new output\migration_page(['contextid' => 0, 'categoryid' => 0, 'status' => '',
+            'search' => 'p < 0.05', 'page' => 0], ['rows' => $rows, 'truncated' => false, 'counts' => ['ready' => 0,
+            'review' => 0, 'manual' => 1]], [], [], true));
+        $this->assertStringContainsString('if a&lt;b then c: no such function', $html);
     }
 }

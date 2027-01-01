@@ -31,7 +31,7 @@ use qtype_algebrapro\cas\unit_engine;
  * the web services, so a question can only be saved in a state that works.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -250,7 +250,8 @@ class definition {
             'test' => in_array($node['test'] ?? '', answer_tests::TESTS, true) ? $node['test'] : 'AlgEquiv',
             'sans' => trim((string)($node['sans'] ?? '')),
             'tans' => trim((string)($node['tans'] ?? '')),
-            'options' => trim((string)($node['options'] ?? '')),
+            // A tolerance may have a decimal comma.
+            'options' => preg_replace('/^(\d*),(\d+)$/', '$1.$2', trim((string)($node['options'] ?? ''))),
             'quiet' => !empty($node['quiet']),
             'true' => $branch('true', 1.0, 'T'),
             'false' => $branch('false', 0.0, 'F'),

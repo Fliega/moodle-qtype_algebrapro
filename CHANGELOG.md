@@ -1,10 +1,24 @@
 <!--
 This file is part of Moodle - https://moodle.org/
-Copyright 2026 Fliega (https://github.com/Fliega). Author: Fliega.
+Copyright 2026 Fliega (http://fliega.com). Author: Fliega.
 License: GNU GPL v3 or later.
 -->
 
 # Changelog
+
+## 1.0.6 (2027-01-01)
+
+- The matrix builder keeps the entries of an answer that is there already, also above 6 by 6.
+- Decimal commas inside of brackets, such as `sin(0,5)`, and raised digits such as `x¹²` and `10⁻³` are read.
+- The preview no longer calls `1/0` or `sqrt(-4)` valid in a box for a number.
+- The message for an answer that cannot be read names the box and the reason.
+- Exponents with braces, and units with negative exponents, are shown correctly.
+- Attempts with very long calculated variables open on the next page too.
+- A tolerance smaller than 0.00000001 is refused instead of being stored as 0; a tolerance with a decimal comma works in the tests of a tree.
+- The editing form stays usable when the server does not answer, and keeps the focus when a tree is renamed.
+- The names of response trees are checked for their length of up to 20 characters while typing, not only when saving.
+- The link of the log entry for an import opens the list of the right category.
+- Migration: long names, signs such as "<", and the way back after an ended login.
 
 ## 1.0.5 (2026-12-26)
 

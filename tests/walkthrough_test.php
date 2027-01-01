@@ -31,7 +31,7 @@ require_once($CFG->dirroot . '/question/type/algebrapro/tests/helper.php');
  * Attempts at AlgebraPro questions through the question engine.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_algebrapro_renderer
@@ -55,6 +55,29 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $this->check_current_mark(0.5);
         $this->render();
         $this->assertStringContainsString('Check the derivative of the linear term.', $this->currentoutput);
+    }
+
+    /**
+     * As long as the question is open, the page says nothing about the right answer: not in a hidden part or a setting either.
+     */
+    public function test_open_question_tells_nothing_about_the_right_answer(): void {
+        $hidden = ['Correct', 'Consistent with', 'Check the derivative', 'Not quite', '6*x - 1"',
+            get_string('correctansweris', 'qtype_algebrapro')];
+        foreach (['derivative' => ['ans1' => '6x - 1'], 'twoparts' => ['ans1' => '3', 'ans2' => '-1']] as $which => $response) {
+            $q = \test_question_maker::make_question('algebrapro', $which);
+            $this->start_attempt_at_question($q, 'deferredfeedback', 1);
+            foreach ([[], $response, ['ans1' => '('] + $response] as $submitted) {
+                $this->process_submission($submitted);
+                $this->displayoptions->rightanswer = \question_display_options::HIDDEN;
+                $this->render();
+                foreach ($hidden as $text) {
+                    $this->assertStringNotContainsString($text, strip_tags($this->currentoutput, '<input><span><div>'), $which);
+                }
+                foreach (['border-success', 'border-danger', 'grade_'] as $mark) {
+                    $this->assertStringNotContainsString($mark, $this->currentoutput, $which);
+                }
+            }
+        }
     }
 
     public function test_interactive_with_invalid_answer(): void {

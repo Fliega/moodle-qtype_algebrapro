@@ -17,6 +17,7 @@
 namespace qtype_algebrapro;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use qtype_algebrapro\local\definition;
 
 defined('MOODLE_INTERNAL') || die();
@@ -32,7 +33,7 @@ require_once($CFG->libdir . '/questionlib.php');
  * Backup and restore of AlgebraPro questions.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \backup_qtype_algebrapro_plugin
@@ -142,5 +143,63 @@ final class backup_test extends \advanced_testcase {
             $feedback((int)$page->cmid)
         );
         $this->assertSame($prts, definition::decode_prts($copy));
+    }
+
+    /**
+     * A quiz restored next to its question bank uses the question that is there, and gets a new one only when it was changed.
+     *
+     * @param bool $ischanged Somebody changes the question after the backup.
+     */
+    #[DataProvider('existing_question_provider')]
+    public function test_restore_where_the_question_exists(bool $ischanged): void {
+        global $DB, $USER;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $bank = $this->getDataGenerator()->create_module('qbank', ['course' => $course->id]);
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category(['contextid' => \context_module::instance($bank->cmid)->id]);
+        $question = $generator->create_question('algebrapro', 'twoparts', ['category' => $category->id, 'name' => 'A & B, p<0.05']);
+        $quiz = $this->getDataGenerator()->create_module('quiz', ['course' => $course->id]);
+        quiz_add_quiz_question($question->id, $quiz);
+
+        $bc = new \backup_controller(
+            \backup::TYPE_1ACTIVITY,
+            $quiz->cmid,
+            \backup::FORMAT_MOODLE,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_IMPORT,
+            $USER->id
+        );
+        $backupid = $bc->get_backupid();
+        $bc->execute_plan();
+        $bc->destroy();
+        if ($ischanged) {
+            $DB->set_field('qtype_algebrapro_options', 'randomvars', 'b = 5', ['questionid' => $question->id]);
+        }
+        $rc = new \restore_controller(
+            $backupid,
+            $course->id,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_IMPORT,
+            $USER->id,
+            \backup::TARGET_CURRENT_ADDING
+        );
+        $this->assertTrue($rc->execute_precheck());
+        $rc->execute_plan();
+        $rc->destroy();
+        $this->assertSame(2, $DB->count_records('quiz'));
+        $expected = $ischanged ? 2 : 1;
+        $this->assertSame($expected, $DB->count_records('question', ['qtype' => 'algebrapro']));
+        $this->assertSame($expected, $DB->count_records('qtype_algebrapro_options'));
+    }
+
+    /**
+     * An unchanged and a changed question.
+     *
+     * @return array
+     */
+    public static function existing_question_provider(): array {
+        return ['unchanged' => [false], 'changed' => [true]];
     }
 }

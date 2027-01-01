@@ -35,7 +35,7 @@ namespace qtype_algebrapro\cas;
  * Input is bounded in length and depth so that hostile responses cannot exhaust the server.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -97,15 +97,16 @@ final class parser {
      * Parse an expression.
      *
      * @param string $text Already normalised text.
+     * @param bool $typed False for a value that was calculated and stored, which may be longer than what people type.
      * @return node
      * @throws cas_exception
      */
-    public function parse(string $text): node {
+    public function parse(string $text, bool $typed = true): node {
         $text = trim($text);
         if ($text === '') {
             throw new cas_exception('empty');
         }
-        if (strlen($text) > self::MAXLENGTH) {
+        if ($typed && strlen($text) > self::MAXLENGTH) {
             throw new cas_exception('toolong', (string)self::MAXLENGTH);
         }
         $this->check_brackets($text);

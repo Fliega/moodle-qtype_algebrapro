@@ -25,7 +25,7 @@ use core_external\external_value;
  * Check every random variant of a question that is being edited.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -93,7 +93,7 @@ class stress_test extends editing_base {
             'passed' => new external_value(PARAM_INT, 'Variants without problems'),
             'failures' => new external_multiple_structure(new external_single_structure([
                 'seed' => new external_value(PARAM_INT, 'Variant number'),
-                'message' => new external_value(PARAM_TEXT, 'Problems found'),
+                'message' => new external_value(PARAM_RAW, 'Problems found, plain text'),
             ])),
             'timedout' => new external_value(PARAM_BOOL, 'The time limit was reached'),
             'ms' => new external_value(PARAM_FLOAT, 'Duration in milliseconds'),

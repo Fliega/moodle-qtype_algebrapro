@@ -25,7 +25,7 @@ namespace qtype_algebrapro\cas;
  * as NAN rather than thrown, so that callers probing many points can skip them.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

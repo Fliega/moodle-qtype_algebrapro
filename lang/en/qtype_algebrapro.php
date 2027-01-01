@@ -18,7 +18,7 @@
  * Language strings for the AlgebraPro question type.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -199,7 +199,7 @@ $string['inputtype_units'] = 'Value with units';
 $string['inserted'] = '{$a} inserted.';
 $string['insertintoanswer'] = 'Insert into answer';
 $string['insertmatrix'] = 'Insert matrix';
-$string['invalidinput'] = 'Please check the answer in box {$a}.';
+$string['invalidinput'] = 'Please check the answer in box {$a->name}: {$a->error}';
 $string['invalidsyntax'] = 'Check your answer';
 $string['key_cos'] = 'Cosine';
 $string['key_exp'] = 'Exponential function';
@@ -263,6 +263,7 @@ $string['modelanswerscore'] = 'Model answer {$a}:';
 $string['morenotes'] = '(+{$a} more)';
 $string['nextnode'] = 'Then';
 $string['nextvariant'] = 'Next variant';
+$string['noanswer'] = 'The server did not answer. Everything you entered is still on this page. Check your connection and try again.';
 $string['nodeadded'] = 'Node {$a} added.';
 $string['nodedescription'] = 'Description';
 $string['noderemoved'] = 'Node {$a} removed.';
@@ -416,12 +417,12 @@ $string['variables_help'] = 'Letters that students may use in their answers, sep
 When a student types xy, it is read as x*y if both are listed here.';
 $string['variablesheader'] = 'Variables';
 $string['variantno'] = 'Variant';
-$string['vd_badinputname'] = '"{$a}" is not a valid answer box name. Use letters, digits and underscores, starting with a letter, such as ans1.';
+$string['vd_badinputname'] = '"{$a}" is not a valid answer box name. Use up to 20 letters, digits and underscores, starting with a letter, such as ans1.';
 $string['vd_badjson'] = 'The response trees could not be read. Use the visual editor or check the JSON syntax.';
 $string['vd_badmodel'] = 'The model answer of "{$a->name}" is not valid: {$a->error}';
 $string['vd_badnext'] = 'Node {$a->node} of response tree "{$a->prt}" goes to node {$a->next}, which does not exist.';
 $string['vd_badoption'] = 'Node {$a->node} of response tree "{$a->prt}": the test option is not valid for this test.';
-$string['vd_badprtname'] = '"{$a}" is not a valid response tree name. Use letters, digits and underscores, such as prt1.';
+$string['vd_badprtname'] = '"{$a}" is not a valid response tree name. Use up to 20 letters, digits and underscores, starting with a letter, such as prt1.';
 $string['vd_badscore'] = 'Node {$a->node} of response tree "{$a->prt}" has a score that is not a number from 0 to 1.';
 $string['vd_badvariable'] = '"{$a}" is not a valid variable name. Use letters, digits and underscores, starting with a letter.';
 $string['vd_duplicateinput'] = 'There are two answer boxes called "{$a}".';
@@ -446,7 +447,7 @@ $string['vd_prtnonodes'] = 'Response tree "{$a->prt}" has no nodes.';
 $string['vd_prttoomanynodes'] = 'Response tree "{$a->prt}" has more than {$a->max} nodes.';
 $string['vd_prttwice'] = 'The feedback of response tree "{$a}" appears more than once in the question text.';
 $string['vd_prtweight'] = 'The weight of response tree "{$a->prt}" must be greater than 0.';
-$string['vd_tolerance'] = 'Enter a number greater than 0 and less than 1, such as 0.00001 or 1e-5.';
+$string['vd_tolerance'] = 'Enter a number less than 1 and not less than 0.00000001, such as 0.00001 or 1e-5.';
 $string['vd_toomanyinputs'] = 'A question can have at most {$a} answer boxes.';
 $string['vd_toomanyprts'] = 'A question can have at most {$a} response trees.';
 $string['vd_unknowninput'] = 'The question text uses the answer box "{$a}", which is not defined.';

@@ -51,6 +51,7 @@ course afterwards to remove everything except the people.
 | Unit tests | `vendor/bin/phpunit --testsuite qtype_algebrapro_testsuite` | no failures, no deprecations |
 | One test | `vendor/bin/phpunit --filter test_regrade_with_corrected_variables` | no failures |
 | Browser tests | `php admin/tool/behat/cli/run.php --tags=@qtype_algebrapro` | all scenarios pass |
+| JavaScript tests | `node --test 'tests/js/*.test.mjs'` in the folder of the plugin, Node 22.15 or newer | no failure |
 | Style | `moodle-plugin-ci phpcs --max-warnings 0 question/type/algebrapro` | no output |
 | JavaScript and styles | `npx grunt amd stylelint` in the plugin | no changes in `amd/build` |
 
@@ -91,6 +92,12 @@ For TP-20 to TP-24 the browser and the server must agree: compare the preview wi
 
 - [ ] TP-28 Question 7, matrix builder: a column vector with the entries `1,5` and `2,5` is inserted as `[[1.5], [2.5]]`.
   *Insert* cannot be pressed while an entry is empty.
+- [ ] TP-13 Question 7: type `[[5, 4, 9], [1, 2, 9]]`, open the matrix builder. All six entries are there. Set the columns to
+  2 and insert: `[[5, 4], [1, 2]]`. (automatic)
+- [ ] TP-14 Put questions 2 and 7 on one page of a quiz, answer both and finish. Each keeps its own answer and mark.
+  (automatic)
+- [ ] TP-29 `sin(0,5)`, `2(1,5+x)`, `x¹²` and `10⁻³x` are valid and shown as meant. `1/0` in a box for a number is not valid.
+  (automatic)
 
 ## Marking
 
@@ -118,17 +125,24 @@ Expected marks in the preview of the question named.
 - [ ] TP-41 The same with a broken answer such as `((x + 1`. It is refused with a message and costs no try. (automatic)
 - [ ] TP-42 Go to another page of the quiz and back, then reload. All answers are where they were.
 - [ ] TP-43 End the session in a second tab and press *Next page*. After the login the last saved answer is there.
+- [ ] TP-44 Type `((x`, see the red frame, empty the box. The frame is gone. (automatic)
 
 ## Review options
 
 - [ ] TP-50 Switch off "Marks" and "Whether correct". Percentages, icons and coloured borders are gone. (automatic)
 - [ ] TP-51 Switch off "Right answer". The model answer is neither on the page nor in its source.
+- [ ] TP-52 Look into the page source of an open question. The right answer and the feedback are not there. (automatic)
 
 ## Authoring, as a teacher
 
 - [ ] TP-60 Edit and save each of the 15 questions without a change. The XML export is the same as before.
 - [ ] TP-61 Import a STACK question with a syntax hint, edit and save it. The hint is still in the answer box. (automatic)
 - [ ] TP-69 The same question, then take a template. The hint is gone.
+- [ ] TP-81 Press the return key in the field for the variant number. The variant is shown, the question is not saved.
+  (automatic)
+- [ ] TP-82 Rename a response tree and press the tab key. The focus is in the next field. (automatic)
+- [ ] TP-83 Open *Import STACK XML file*, sign out in another tab, press *Import*, sign in. The import form is there again.
+  (automatic for the address of the form)
 - [ ] TP-62 Random variables `m = 9.1*10^-31`, `q = 1.6*10^-19`, `r = q/m`. The variant preview shows about 1.758*10^11 for
   `r`, not 0. (automatic)
 - [ ] TP-63 Random variable `a = 1/0`. The stress test names the variable as undefined.

@@ -19,7 +19,7 @@
  * changes typed into the JSON are read back.
  *
  * @module     qtype_algebrapro/prt_builder
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -31,8 +31,8 @@ import {getString, getStrings} from 'core/str';
 import {add as addToast} from 'core/toast';
 import Notification from 'core/notification';
 
-/** @type {RegExp} Valid names of trees and answer boxes. */
-const NAME = /^[A-Za-z][A-Za-z0-9_]{0,31}$/;
+/** @type {RegExp} Valid names of trees. The server takes up to 20 characters. */
+const NAME = /^[A-Za-z][A-Za-z0-9_]{0,19}$/;
 
 /**
  * The builder for one form.
@@ -62,8 +62,12 @@ class Builder {
         const keys = [
             ...this.config.tests.map((t) => 'at_' + t), 'mode_set', 'mode_add', 'mode_subtract', 'stop',
             'truebranch', 'falsebranch', 'showjson', 'hidejson', 'vd_badjson',
+            // These are only loaded, so that the messages also come without a connection.
+            'vd_badprtname', 'vd_duplicateprt', 'vd_prtweight', 'vd_nofirstnode', 'vd_nodeempty', 'vd_badscore', 'vd_unreachable',
+            'nodeadded', 'noderemoved', 'prtadded', 'prtremoved',
         ];
-        const values = await getStrings(keys.map((key) => ({key, component: 'qtype_algebrapro'})));
+        const param = {prt: '', node: ''};
+        const values = await getStrings(keys.map((key) => ({key, component: 'qtype_algebrapro', param})));
         keys.forEach((key, i) => {
             this.strings[key] = values[i];
         });
@@ -249,11 +253,6 @@ class Builder {
         if (!nodeEl) {
             prt[field] = field === 'weight' ? (value === '' ? '' : Number(value))
                 : (field === 'first' ? Number(value) : value);
-            if (field === 'name' && e.type === 'change') {
-                this.writeJson();
-                this.render();
-                return;
-            }
         } else {
             const node = prt.nodes[Number(nodeEl.dataset.node)];
             if (branchEl) {
@@ -443,7 +442,12 @@ class Builder {
         if (!box) {
             return;
         }
+        const own = this.turn = (this.turn ?? 0) + 1;
         const texts = await Promise.all(problems.map((pr) => pr.text));
+        if (own !== this.turn) {
+            // Something was changed while the texts were loading.
+            return;
+        }
         const list = box.querySelector('.qap-prt-problemlist');
         list.replaceChildren(...texts.map((text, i) => {
             const li = document.createElement('li');

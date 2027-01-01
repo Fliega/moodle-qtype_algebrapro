@@ -25,7 +25,7 @@ namespace qtype_algebrapro\cas;
  * exact integers (|n| < 2^53), with a positive denominator and no common factor.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

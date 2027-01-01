@@ -32,7 +32,7 @@ namespace qtype_algebrapro\cas;
  * product with the factor b^-1. Rational constants are '/' nodes of two integers.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

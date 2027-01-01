@@ -28,7 +28,7 @@ use qtype_algebrapro\local\stress_tester;
  * so they take the definition as parameters instead of a question id.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

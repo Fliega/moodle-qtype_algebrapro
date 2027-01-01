@@ -32,7 +32,7 @@ require_once($CFG->dirroot . '/question/type/algebrapro/tests/helper.php');
  * Tests for the question definition class.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_algebrapro_question
@@ -67,6 +67,27 @@ final class question_test extends \advanced_testcase {
         $this->assertTrue($q->is_complete_response(['ans1' => '3', 'ans2' => '-1']));
         $this->assertFalse($q->is_complete_response(['ans1' => '3', 'ans2' => '(']));
         $this->assertNotEmpty($q->get_validation_error(['ans1' => '3']));
+    }
+
+    /**
+     * The message names the box and says what is wrong in it.
+     */
+    public function test_message_for_an_answer_that_cannot_be_read(): void {
+        $message = $this->started('twoparts')->get_validation_error(['ans1' => '3', 'ans2' => '(1+2']);
+        $this->assertStringContainsString('ans2', $message);
+        $this->assertStringContainsString(s(get_string('err_unclosed', 'qtype_algebrapro', '(')), $message);
+        $this->assertStringNotContainsString('{$a', $message);
+    }
+
+    /**
+     * Negative and long exponents of a unit are shown raised.
+     */
+    public function test_formula_of_a_unit(): void {
+        $q = $this->started('derivative');
+        $input = ['name' => 'ans1', 'type' => 'units'];
+        foreach (['5 m s^-2', '5 m s⁻²', '5 m s^(-2)'] as $answer) {
+            $this->assertStringEndsWith('\\mathrm{m s^{-2}}', $q->validate_input($input, $answer)['latex']);
+        }
     }
 
     public function test_follow_through(): void {
@@ -124,6 +145,80 @@ final class question_test extends \advanced_testcase {
         $q2->randomvars = "a = 99\nf = sin(a*x^2)\ndf = diff(f, x)";
         $q2->apply_attempt_state($step);
         $this->assertSame($a, \qtype_algebrapro\cas\printer::plain($q2->get_variable('a')));
+    }
+
+    /**
+     * One question object can be given the state of another attempt: marks of the first one do not stay.
+     */
+    public function test_marks_follow_the_attempt_state(): void {
+        $q = \test_question_maker::make_question('algebrapro', 'twoparts');
+        foreach (['2', '7', '2'] as $b) {
+            $step = new question_attempt_step();
+            $other = \test_question_maker::make_question('algebrapro', 'twoparts');
+            $other->randomvars = str_replace('b = 3', 'b = ' . $b, $other->randomvars);
+            $other->start_attempt($step, 1);
+            $q->apply_attempt_state($step);
+            [$fraction] = $q->grade_response(['ans1' => '2', 'ans2' => $b === '2' ? '-1' : '49']);
+            $this->assertEqualsWithDelta($b === '2' ? 1.0 : 0.5, $fraction, 1e-9, $b);
+        }
+    }
+
+    /**
+     * The same answer to another variant gets its own mark, although the trees were worked out for it before.
+     *
+     * Both parts depend on b, so the answer for 3 is wrong everywhere else.
+     */
+    public function test_same_answer_in_another_variant(): void {
+        $q = \test_question_maker::make_question('algebrapro', 'twoparts');
+        foreach (['3' => 1.0, '4' => 0.0, '5' => 0.0] as $b => $expected) {
+            $step = new question_attempt_step();
+            $other = \test_question_maker::make_question('algebrapro', 'twoparts');
+            $other->randomvars = str_replace('b = 3', 'b = ' . $b, $other->randomvars);
+            $other->start_attempt($step, 1);
+            $right = $right ?? $other->get_correct_response();
+            $q->apply_attempt_state($step);
+            $this->assertEqualsWithDelta($expected, $q->grade_response($right)[0], 1e-9, 'b = ' . $b);
+        }
+    }
+
+    /**
+     * Every value the first page could calculate can be read again on the next one.
+     *
+     * @param string $randomvars
+     */
+    #[DataProvider('stored_values_provider')]
+    public function test_stored_values_can_be_read_again(string $randomvars): void {
+        $q = \test_question_maker::make_question('algebrapro', 'derivative');
+        $q->randomvars = $randomvars;
+        $q->variables = 'x, y';
+        $step = new question_attempt_step();
+        $q->start_attempt($step, 1);
+        $first = $q->get_variable_error();
+        $texts = array_map(fn($value) => \qtype_algebrapro\cas\printer::plain($value), $q->get_environment()->get_vars());
+        $q->apply_attempt_state($step);
+        $this->assertSame($first, $q->get_variable_error());
+        $this->assertSame($texts, array_map(
+            fn($value) => \qtype_algebrapro\cas\printer::plain($value),
+            $q->get_environment()->get_vars()
+        ));
+    }
+
+    /**
+     * Random variables with long, small, large and nested values.
+     *
+     * @return array
+     */
+    public static function stored_values_provider(): array {
+        return [
+            'long' => ['p = expand((x + y + 123456789)^12)'],
+            'very long' => ["f(t) := sin(t)^3\np = f(f(f(f(f(f(x))))))\nq = diff(p, x)\nr = diff(q, x)\ns = diff(r, x)"],
+            'small' => ["a = 1.5*10^-20\nb = a^3"],
+            'large' => ["a = 10^300\nb = -2^0.5"],
+            'negative powers' => ["a = -3\np = (-x)^a\nq = -x^a\nr = a - -a"],
+            'matrix' => ["A = [[1, -2], [x^2, sin(x)]]\nB = transpose(A)"],
+            'infinity' => ["a = -inf"],
+            'nested' => ["p = x\nq = (((x/y)/y)/x)^(1/3)\ns = sqrt(q)"],
+        ];
     }
 
     /**
