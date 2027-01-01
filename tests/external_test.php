@@ -27,7 +27,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
  * Tests for the web services of the editing form, called the way the AJAX service calls them.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_algebrapro\external\preview_variant
@@ -98,6 +98,24 @@ final class external_test extends \advanced_testcase {
         $this->assertFalse($response['error'], json_encode($response));
         $this->assertLessThan(30, $response['data']['passed']);
         $this->assertNotEmpty($response['data']['failures']);
+    }
+
+    /**
+     * Messages that repeat "a<3" or "A & B" reach the author as they are.
+     */
+    public function test_messages_with_special_characters(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $_POST['sesskey'] = sesskey();
+        foreach (["f = a<3\ndf = 2*x", "df = 2*x & 3"] as $randomvars) {
+            $args = $this->args(\context_system::instance()->id, $randomvars);
+            $response = external_api::call_external_function('qtype_algebrapro_preview_variant', $args + ['seed' => 1], true);
+            $this->assertFalse($response['error'], json_encode($response));
+            $this->assertMatchesRegularExpression('/"[<&]"/', implode($response['data']['problems']));
+            $response = external_api::call_external_function('qtype_algebrapro_stress_test', $args + ['numvariants' => 2], true);
+            $this->assertFalse($response['error'], json_encode($response));
+            $this->assertMatchesRegularExpression('/"[<&]"/', $response['data']['failures'][0]['message']);
+        }
     }
 
     public function test_missing_parameter(): void {

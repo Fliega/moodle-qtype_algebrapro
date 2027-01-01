@@ -23,13 +23,15 @@ namespace qtype_algebrapro\local;
  * then reports as changed. Tolerances are therefore always shown in plain decimal form.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class tolerance {
     /** @var float Tolerance used when nothing valid is configured. */
     public const DEFAULT = 0.00001;
+    /** @var float Smallest value the database field can hold. */
+    public const SMALLEST = 0.00000001;
 
     /**
      * Plain decimal text for a tolerance, without exponent or trailing zeros.
@@ -48,7 +50,7 @@ final class tolerance {
      * Accepts "0.00001", "1e-5" and a decimal comma ("0,01").
      *
      * @param string $text Typed value.
-     * @return float|null The value, or null when it is not a number strictly between 0 and 1.
+     * @return float|null The value, or null when it is not a number from SMALLEST to less than 1.
      */
     public static function parse(string $text): ?float {
         $text = str_replace(',', '.', trim($text));
@@ -56,6 +58,6 @@ final class tolerance {
             return null;
         }
         $value = (float)$text;
-        return ($value > 0 && $value < 1) ? $value : null;
+        return ($value >= self::SMALLEST && $value < 1) ? $value : null;
     }
 }

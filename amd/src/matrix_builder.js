@@ -17,7 +17,7 @@
  * Visual matrix grid builder: a dialogue that writes matrix syntax into an answer box.
  *
  * @module     qtype_algebrapro/matrix_builder
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -25,14 +25,16 @@
 import ModalSaveCancel from 'core/modal_save_cancel';
 import ModalEvents from 'core/modal_events';
 import Templates from 'core/templates';
-import Notification from 'core/notification';
-import {getString} from 'core/str';
+import {getString, getStrings} from 'core/str';
 import {add as addToast} from 'core/toast';
 import {notifyFilterContentUpdated} from 'core_filters/events';
 import {parse, toPlain} from 'qtype_algebrapro/mathparser';
 
-/** @type {number} Largest number of rows and columns offered. */
+/** @type {number} Largest number of rows and columns offered, unless the answer already has more. */
 const MAX = 6;
+
+/** @type {number} An answer with more rows or columns is not read into the grid. */
+const LARGEST = 12;
 
 /** @type {number} Counter for unique ids. */
 let counter = 0;
@@ -50,7 +52,11 @@ const readMatrix = (value, options) => {
         return null;
     }
     const strip = (n) => (n.type === 'group' ? strip(n.args[0]) : n);
-    return strip(result.tree).args.map((row) => strip(row).args.map((cell) => toPlain(cell)));
+    const list = strip(result.tree).args;
+    if (Math.max(list.length, strip(list[0]).args.length) > LARGEST) {
+        return null;
+    }
+    return list.map((row) => strip(row).args.map((cell) => toPlain(cell)));
 };
 
 /**
@@ -77,16 +83,26 @@ const readCell = (value, options) => {
  * @returns {Promise}
  */
 export const open = async(field, options, opener) => {
+    const component = 'qtype_algebrapro';
     const existing = readMatrix(field.value, options);
-    let rows = existing ? Math.min(MAX, existing.length) : 2;
-    let cols = existing ? Math.min(MAX, existing[0].length) : 2;
-    let values = existing || [];
+    let rows = existing ? existing.length : 2;
+    let cols = existing ? existing[0].length : 2;
+    const max = Math.max(MAX, rows, cols);
+    // Entries outside of the chosen size stay here, so that they come back when the matrix grows again.
+    const values = Array.from({length: max}, (v, r) => Array.from({length: max}, (w, c) => existing?.[r]?.[c] ?? ''));
     const uid = 'qapmb' + (++counter);
-    const range = (selected) => Array.from({length: MAX}, (v, i) => ({value: i + 1, selected: i + 1 === selected}));
+    const range = (selected) => Array.from({length: max}, (v, i) => ({value: i + 1, selected: i + 1 === selected}));
 
-    const [title, saveText] = await Promise.all([
-        getString('matrixbuilder', 'qtype_algebrapro'),
-        getString('insertintoanswer', 'qtype_algebrapro'),
+    // All texts are loaded now: later, a click must not wait for them.
+    const places = values.flatMap((row, r) => row.map((v, c) => ({row: r + 1, col: c + 1})));
+    const [title, saveText, copied, ...labels] = await getStrings([
+        {key: 'matrixbuilder', component},
+        {key: 'insertintoanswer', component},
+        {key: 'copied', component},
+        ...places.map((param) => ({key: 'matrixentry', component, param})),
+        {key: 'dimcheck', component, param: {rows, cols}},
+        {key: 'dimcheckempty', component, param: 1},
+        {key: 'matrixinserted', component, param: {rows, cols}},
     ]);
     const modal = await ModalSaveCancel.create({
         title: title,
@@ -106,19 +122,29 @@ export const open = async(field, options, opener) => {
     const check = body.querySelector('.qap-mb-check');
     const mathjax = document.querySelector('.filter_mathjaxloader_equation') !== null;
     let valid = false;
+    let turn = 0;
 
-    const collect = () => {
-        values = [];
-        grid.querySelectorAll('input').forEach((input) => {
-            const r = Number(input.dataset.row);
-            values[r] = values[r] || [];
-            values[r][Number(input.dataset.col)] = input.value;
-        });
+    /**
+     * Text below the grid.
+     *
+     * @param {number} empty Number of empty entries.
+     * @param {Object|null} result What the parser says about the matrix.
+     * @returns {Promise<string>}
+     */
+    const describe = (empty, result) => {
+        if (empty) {
+            return getString('dimcheckempty', component, empty);
+        }
+        return valid ? getString('dimcheck', component, {rows: rows, cols: cols})
+            : getString('err_' + result.code, component, result.a);
     };
 
     const refresh = async() => {
-        collect();
-        const cells = values.map((row) => row.map((v) => readCell(v.trim(), options)));
+        const own = ++turn;
+        grid.querySelectorAll('input').forEach((input) => {
+            values[input.dataset.row][input.dataset.col] = input.value;
+        });
+        const cells = values.slice(0, rows).map((row) => row.slice(0, cols).map((v) => readCell(v.trim(), options)));
         const empty = cells.flat().filter((v) => v === '').length;
         const text = '[' + cells.map((row) => '[' + row.map((v) => v || '?').join(', ') + ']').join(', ') + ']';
         const result = empty ? null : parse(text, {...options, type: 'matrix'});
@@ -133,15 +159,6 @@ export const open = async(field, options, opener) => {
         } else {
             math.textContent = valid ? result.plain : '';
         }
-        let message;
-        if (empty) {
-            message = await getString('dimcheckempty', 'qtype_algebrapro', empty);
-        } else if (!valid) {
-            message = await getString('err_' + result.code, 'qtype_algebrapro', result.a);
-        } else {
-            message = await getString('dimcheck', 'qtype_algebrapro', {rows: rows, cols: cols});
-        }
-        check.textContent = (valid ? '✓ ' : '⚠ ') + message;
         check.classList.toggle('text-success', valid);
         check.classList.toggle('text-danger', !valid);
         root.querySelector('[data-action="save"]').disabled = !valid;
@@ -149,18 +166,16 @@ export const open = async(field, options, opener) => {
             b.setAttribute('aria-pressed', Number(b.dataset.rows) === rows && Number(b.dataset.cols) === cols
                 ? 'true' : 'false');
         });
+        check.textContent = valid ? '✓' : '⚠';
+        // Without a connection the sign stays alone.
+        const message = await describe(empty, result).catch(() => '');
+        if (own === turn) {
+            check.textContent += ' ' + message;
+        }
     };
 
-    const build = async() => {
-        collect();
+    const build = () => {
         grid.style.gridTemplateColumns = `repeat(${cols}, auto)`;
-        const labels = [];
-        for (let r = 0; r < rows; r++) {
-            for (let c = 0; c < cols; c++) {
-                labels.push(getString('matrixentry', 'qtype_algebrapro', {row: r + 1, col: c + 1}));
-            }
-        }
-        const texts = await Promise.all(labels);
         const inputs = [];
         for (let r = 0; r < rows; r++) {
             for (let c = 0; c < cols; c++) {
@@ -171,15 +186,15 @@ export const open = async(field, options, opener) => {
                 input.dataset.col = String(c);
                 input.autocomplete = 'off';
                 input.spellcheck = false;
-                input.setAttribute('aria-label', texts[r * cols + c]);
-                input.value = (values[r] && values[r][c]) || '';
+                input.setAttribute('aria-label', labels[r * max + c]);
+                input.value = values[r][c];
                 inputs.push(input);
             }
         }
         grid.replaceChildren(...inputs);
         rowSelect.value = String(rows);
         colSelect.value = String(cols);
-        await refresh();
+        return refresh();
     };
 
     grid.addEventListener('input', refresh);
@@ -194,7 +209,8 @@ export const open = async(field, options, opener) => {
     body.querySelectorAll('.qap-mb-preset').forEach((button) => button.addEventListener('click', () => {
         rows = Number(button.dataset.rows);
         cols = Number(button.dataset.cols);
-        build().then(() => grid.querySelector('input')?.focus()).catch(Notification.exception);
+        build();
+        grid.querySelector('input')?.focus();
     }));
     body.querySelector('.qap-mb-copy').addEventListener('click', async() => {
         try {
@@ -203,17 +219,17 @@ export const open = async(field, options, opener) => {
             raw.select();
             document.execCommand('copy');
         }
-        addToast(await getString('copied', 'qtype_algebrapro'));
+        addToast(copied);
     });
 
-    modal.getRoot().on(ModalEvents.save, async(e) => {
+    modal.getRoot().on(ModalEvents.save, (e) => {
         if (!valid) {
             e.preventDefault();
             return;
         }
         field.value = raw.value;
         field.dispatchEvent(new Event('input', {bubbles: true}));
-        addToast(await getString('matrixinserted', 'qtype_algebrapro', {rows: rows, cols: cols}));
+        addToast(getString('matrixinserted', component, {rows: rows, cols: cols}));
     });
     modal.getRoot().on(ModalEvents.hidden, () => {
         (opener || field).focus();

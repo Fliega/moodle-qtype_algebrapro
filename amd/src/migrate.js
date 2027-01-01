@@ -17,7 +17,7 @@
  * STACK migration page: selection count, select all and filters that apply on change.
  *
  * @module     qtype_algebrapro/migrate
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -60,8 +60,11 @@ export const init = () => {
         }
         submit.disabled = selected === 0;
         submitCount.textContent = String(selected);
-        count.textContent = await getString('selectedcount', 'qtype_algebrapro',
-            {selected: selected, total: count.dataset.total});
+        const text = await getString('selectedcount', 'qtype_algebrapro', {selected: selected, total: count.dataset.total})
+            .catch(() => '');
+        if (selected === rows.filter((r) => r.checked).length) {
+            count.textContent = text;
+        }
     };
 
     all?.addEventListener('change', () => {
@@ -90,6 +93,11 @@ export const init = () => {
         } catch (err) {
             // Cancelled: nothing to do.
         }
+    });
+    // The back button shows the page as it was left: with a locked button.
+    window.addEventListener('pageshow', () => {
+        delete form.dataset.confirmed;
+        update();
     });
     update();
 };

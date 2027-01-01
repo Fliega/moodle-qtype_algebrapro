@@ -24,14 +24,14 @@ namespace qtype_algebrapro\cas;
  * The steps run in this order:
  *  1. Unicode clean-up (minus signs, multiplication dots, superscripts, pi, infinity).
  *  2. LaTeX translation (\frac, \sqrt, \left( ... \right), \cdot, \pi, \sin ...).
- *  3. Decimal commas (0,5 becomes 0.5) outside lists and function arguments, if enabled.
+ *  3. Decimal commas (0,5 becomes 0.5) outside lists and the arguments of log, if enabled.
  *  4. Function power shorthand: sin^2(x) becomes (sin(x))^2 and sin^-1(x) becomes asin(x).
  *
  * Implicit multiplication (2x, (x+1)(x-1), 2sin(x), xy) is handled by the parser,
  * which knows the declared variables.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -43,10 +43,20 @@ final class input_normalizer {
     private const UNICODE = [
         "\u{2212}" => '-', "\u{2013}" => '-', "\u{2014}" => '-', "\u{00D7}" => '*', "\u{00B7}" => '*',
         "\u{22C5}" => '*', "\u{2217}" => '*', "\u{00F7}" => '/', "\u{2215}" => '/', "\u{03C0}" => 'pi',
-        "\u{221E}" => 'inf', "\u{00B2}" => '^2', "\u{00B3}" => '^3', "\u{00B9}" => '^1',
-        "\u{2070}" => '^0', "\u{2074}" => '^4', "\u{2075}" => '^5', "\u{2076}" => '^6',
-        "\u{00A0}" => ' ', "\u{2009}" => ' ', "\u{202F}" => ' ', "\u{2061}" => '', "\u{2062}" => '*',
+        "\u{221E}" => 'inf', "\u{2062}" => '*',
+        // Spaces, as they come along when a formula is copied from a page or typed on some keyboards.
+        "\u{00A0}" => ' ', "\u{1680}" => ' ', "\u{2000}" => ' ', "\u{2001}" => ' ', "\u{2002}" => ' ', "\u{2003}" => ' ',
+        "\u{2004}" => ' ', "\u{2005}" => ' ', "\u{2006}" => ' ', "\u{2007}" => ' ', "\u{2008}" => ' ', "\u{2009}" => ' ',
+        "\u{200A}" => ' ', "\u{2028}" => ' ', "\u{2029}" => ' ', "\u{202F}" => ' ', "\u{205F}" => ' ', "\u{3000}" => ' ',
+        // Characters without a width.
+        "\u{200B}" => '', "\u{200C}" => '', "\u{200D}" => '', "\u{2060}" => '', "\u{2061}" => '', "\u{FEFF}" => '',
         "\u{221A}(" => 'sqrt(', "\u{FF08}" => '(', "\u{FF09}" => ')', "\u{FF0C}" => ',',
+    ];
+
+    /** @var array Raised digits and signs. */
+    private const SUPERSCRIPTS = [
+        "\u{2070}" => '0', "\u{00B9}" => '1', "\u{00B2}" => '2', "\u{00B3}" => '3', "\u{2074}" => '4', "\u{2075}" => '5',
+        "\u{2076}" => '6', "\u{2077}" => '7', "\u{2078}" => '8', "\u{2079}" => '9', "\u{207A}" => '', "\u{207B}" => '-',
     ];
 
     /**
@@ -57,7 +67,7 @@ final class input_normalizer {
      * @return string
      */
     public static function normalise(string $text, bool $decimalcomma = false): string {
-        $text = strtr($text, self::UNICODE);
+        $text = strtr(self::superscripts($text), self::UNICODE);
         $text = str_replace(["\r", "\n", "\t"], ' ', $text);
         if (strpbrk($text, '\\${') !== false) {
             $text = self::latex($text);
@@ -67,6 +77,22 @@ final class input_normalizer {
         }
         $text = self::function_powers($text);
         return trim(preg_replace('/\s+/', ' ', $text));
+    }
+
+    /**
+     * Write raised digits as a power. Digits next to each other are one exponent: x¹² is x^12.
+     *
+     * The exponent gets brackets when it is negative, or when the text after it could be read as part of the number.
+     *
+     * @param string $text
+     * @return string
+     */
+    private static function superscripts(string $text): string {
+        $digits = '[\x{2070}\x{00B9}\x{00B2}\x{00B3}\x{2074}-\x{2079}]+';
+        return preg_replace_callback('/[\x{207A}\x{207B}]?' . $digits . '(?=([0-9.eE]?))/u', function (array $m): string {
+            $exponent = strtr($m[0], self::SUPERSCRIPTS);
+            return $exponent[0] === '-' || $m[1] !== '' ? '^(' . $exponent . ')' : '^' . $exponent;
+        }, $text) ?? $text;
     }
 
     /**
@@ -162,8 +188,8 @@ final class input_normalizer {
     /**
      * Replace decimal commas, but only at bracket depth zero or inside plain grouping brackets.
      *
-     * A comma inside [ ] separates matrix entries and a comma inside f( ) separates
-     * function arguments, so those are left alone.
+     * A comma inside [ ] separates matrix entries. Inside f( ) it separates arguments only if the
+     * function can have more than one: in log(8,2), but not in sin(0,5) or x(1,5).
      *
      * @param string $text
      * @return string
@@ -177,8 +203,9 @@ final class input_normalizer {
             if ($c === '[') {
                 $stack[] = 'list';
             } else if ($c === '(') {
-                $isfunction = $i > 0 && (ctype_alnum($text[$i - 1]) || $text[$i - 1] === '_');
-                $stack[] = $isfunction ? 'call' : 'group';
+                // The power of a function is written before its bracket: log^2(8,2).
+                $before = substr($text, max(0, $i - 40), min($i, 40));
+                $stack[] = preg_match('/log\s*(\^\s*(\(\s*\d+\s*\)|\d+)\s*)?$/', $before) ? 'call' : 'group';
             } else if ($c === ')' || $c === ']') {
                 array_pop($stack);
             } else if ($c === ',' && $i > 0 && $i + 1 < $len && ctype_digit($text[$i - 1]) && ctype_digit($text[$i + 1])) {

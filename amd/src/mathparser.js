@@ -22,7 +22,7 @@
  * always checks the answer again; this parser only gives faster feedback.
  *
  * @module     qtype_algebrapro/mathparser
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -81,10 +81,26 @@ const functionName = (name) => {
 /** @type {Object<string, string>} Characters that stand for plain syntax, as in the server normaliser. */
 const UNICODE = {
     '\u2212': '-', '\u2013': '-', '\u2014': '-', '\u00D7': '*', '\u00B7': '*', '\u22C5': '*', '\u2217': '*',
-    '\u00F7': '/', '\u2215': '/', '\u03C0': 'pi', '\u221E': 'inf', '\u00B2': '^2', '\u00B3': '^3', '\u00B9': '^1',
-    '\u2070': '^0', '\u2074': '^4', '\u2075': '^5', '\u2076': '^6', '\u00A0': ' ', '\u2009': ' ', '\u202F': ' ',
-    '\u2061': '', '\u2062': '*', '\u221A(': 'sqrt(', '\uFF08': '(', '\uFF09': ')', '\uFF0C': ',',
+    '\u00F7': '/', '\u2215': '/', '\u03C0': 'pi', '\u221E': 'inf', '\u2062': '*',
+    '\u221A(': 'sqrt(', '\uFF08': '(', '\uFF09': ')', '\uFF0C': ',',
 };
+
+/** @type {string} Raised digits, each at the place of its value. */
+const RAISED = '\u2070\u00B9\u00B2\u00B3\u2074\u2075\u2076\u2077\u2078\u2079';
+
+/**
+ * Write raised digits as a power. Digits next to each other are one exponent: x¹² is x^12.
+ *
+ * The exponent gets brackets when it is negative, or when the text after it could be read as part of the number.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+const superscripts = (text) => text.replace(new RegExp(`([\\u207A\\u207B]?)([${RAISED}]+)(?=([0-9.eE]?))`, 'g'),
+    (all, sign, digits, next) => {
+        const exponent = (sign === '\u207B' ? '-' : '') + [...digits].map((c) => RAISED.indexOf(c)).join('');
+        return sign === '\u207B' || next ? `^(${exponent})` : `^${exponent}`;
+    });
 
 /**
  * Position of the bracket that closes the one at a position, or -1.
@@ -193,7 +209,9 @@ const decimalCommas = (t) => {
     for (let i = 0; i < t.length; i++) {
         const c = t[i];
         if (c === '(' || c === '[') {
-            stack.push(c === '[' || /[A-Za-z0-9_]/.test(t[i - 1] || '') ? 'args' : 'group');
+            // Only log has more than one argument. Its power is written before the bracket: log^2(8,2).
+            const call = /log\s*(\^\s*(\(\s*\d+\s*\)|\d+)\s*)?$/.test(t.slice(Math.max(0, i - 40), i));
+            stack.push(c === '[' || call ? 'args' : 'group');
         } else if (c === ')' || c === ']') {
             stack.pop();
         }
@@ -235,8 +253,9 @@ const functionPowers = (text) => {
  * @returns {string}
  */
 export const normalise = (text, decimalComma) => {
-    let t = String(text).replace(/\u221A\(|[\u0080-\uFFFF]/g, (c) => (UNICODE[c] === undefined ? c : UNICODE[c]));
-    t = t.replace(/[\r\n\t]/g, ' ');
+    let t = superscripts(String(text)).replace(/\u221A\(|[\u0080-\uFFFF]/g, (c) => (UNICODE[c] === undefined ? c : UNICODE[c]));
+    // Characters without a width go, every kind of space becomes a plain one.
+    t = t.replace(/[\u200B-\u200D\u2060\u2061\uFEFF]/g, '').replace(/\s/g, ' ');
     if (/[\\${]/.test(t)) {
         t = fromLatex(t);
     }
@@ -788,6 +807,79 @@ export const toLatex = (node) => {
     }
 };
 
+/**
+ * Whether a divisor is too close to zero for a trigonometric function.
+ *
+ * @param {number} over
+ * @param {number} under
+ * @returns {number}
+ */
+const quotient = (over, under) => (Math.abs(under) < 1e-12 ? NaN : over / under);
+
+/** @type {Object<string, Function>} Values of the functions whose names or limits differ from those of Math. */
+const VALUES = {
+    tan: (x) => quotient(Math.sin(x), Math.cos(x)),
+    sec: (x) => quotient(1, Math.cos(x)),
+    csc: (x) => quotient(1, Math.sin(x)),
+    cot: (x) => quotient(Math.cos(x), Math.sin(x)),
+    ln: (x) => (x > 0 ? Math.log(x) : NaN),
+    log: (x, base = Math.E) => (x > 0 && base > 0 && base !== 1 ? Math.log(x) / Math.log(base) : NaN),
+    log10: (x) => (x > 0 ? Math.log10(x) : NaN),
+};
+
+/**
+ * Real power. As on the server, roots with an odd index also exist for negative numbers.
+ *
+ * @param {number} base
+ * @param {number} exponent
+ * @returns {number}
+ */
+const power = (base, exponent) => {
+    if (base === 0 && exponent < 0) {
+        return NaN;
+    }
+    if (base >= 0 || Math.abs(exponent - Math.round(exponent)) < 1e-9) {
+        return base ** exponent;
+    }
+    const index = [3, 5, 7, 9].find((one) => Math.abs(exponent * one - Math.round(exponent * one)) < 1e-9);
+    return index === undefined ? NaN : (-(Math.abs(base) ** (1 / index))) ** Math.round(exponent * index);
+};
+
+/**
+ * Value of an expression without variables, NaN where it has none, such as 1/0.
+ *
+ * @param {Object} node
+ * @returns {number}
+ */
+const valueOf = (node) => {
+    const n = strip(node);
+    if (n.type === 'num') {
+        return Number(n.value);
+    }
+    if (n.type === 'sym') {
+        return {pi: Math.PI, e: Math.E, inf: Infinity}[n.value] ?? NaN;
+    }
+    const args = n.args.map(valueOf);
+    switch (n.type) {
+        case 'add':
+            return args[0] + args[1];
+        case 'sub':
+            return args[0] - args[1];
+        case 'neg':
+            return -args[0];
+        case 'mul':
+            return args[0] * args[1];
+        case 'div':
+            return args[1] === 0 ? NaN : args[0] / args[1];
+        case 'pow':
+            return power(args[0], args[1]);
+        case 'func':
+            return (VALUES[n.name] ?? Math[n.name])(...args);
+        default:
+            return NaN;
+    }
+};
+
 /** @type {string[]} Units that take SI prefixes, as in the unit engine of the server. */
 const PREFIXABLE = ['m', 'g', 's', 'A', 'K', 'mol', 'cd', 'N', 'J', 'W', 'Pa', 'V', 'C', 'Hz', 'ohm', 'F', 'T', 'Wb', 'H', 'S',
     'L', 'l', 'eV', 'bar'];
@@ -856,20 +948,15 @@ const parseQuantity = (text) => {
             }
             throw e;
         }
+        if (!Number.isFinite(valueOf(tree))) {
+            throw new ParseError('nonumber');
+        }
         const latex = units.map((u) => (u.operator === '/' ? '/' : '\\cdot ') + '\\mathrm{' + u.symbol + '}'
             + (u.exponent === '' ? '' : '^{' + u.exponent + '}')).join('').replace(/^\\cdot /, '');
         return {latex: toLatex(tree) + '\\,' + latex, plain: number + ' ' + text.slice(i).trim()};
     }
     throw new ParseError('nounits');
 };
-
-/**
- * Whether an expression contains a list or an equation, which have no numerical value.
- *
- * @param {Object} node
- * @returns {boolean}
- */
-const hasListOrEquation = (node) => ['list', 'eq'].includes(node.type) || (node.args || []).some(hasListOrEquation);
 
 /**
  * Parse a student answer.
@@ -899,7 +986,7 @@ export const parse = (raw, {variables = [], decimalComma = true, type = 'algebra
         if (type === 'matrix' && !isMatrix(tree)) {
             throw new ParseError('notmatrix');
         }
-        if (type === 'numeric' && (tree.value === 'inf' || hasListOrEquation(tree))) {
+        if (type === 'numeric' && !Number.isFinite(valueOf(tree))) {
             throw new ParseError('notnumber');
         }
         return {status: 'valid', latex: toLatex(tree), plain: toPlain(tree), code: '', a: null, tree: tree};

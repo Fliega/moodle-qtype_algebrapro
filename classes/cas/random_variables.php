@@ -32,7 +32,7 @@ namespace qtype_algebrapro\cas;
  * The Maxima forms "a: rand(5)" and "f(x) := ..." are accepted too.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -235,7 +235,7 @@ final class random_variables {
             }
         }
         foreach ($values as $name => $plain) {
-            $env->set($name, parser::parse_author($plain, $env->function_names()));
+            $env->set($name, (new parser(true, null, $env->function_names()))->parse((string)$plain, false));
         }
     }
 }

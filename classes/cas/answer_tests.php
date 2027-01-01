@@ -26,7 +26,7 @@ namespace qtype_algebrapro\cas;
  * with the error flag set, so a broken node cannot break an attempt.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

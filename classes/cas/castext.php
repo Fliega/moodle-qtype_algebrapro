@@ -31,7 +31,7 @@ namespace qtype_algebrapro\cas;
  * "+ -3" becomes "- 3", "x^{1}" becomes "x" and "+ 0" terms are removed.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -60,8 +60,9 @@ final class castext {
         $out = '';
         foreach ($segments as $i => $segment) {
             $inmath = $i % 2 === 1;
-            $segment = self::substitute($segment, $env, $inmath);
-            $out .= $inmath ? self::clean_math_expression($segment) : $segment;
+            $filled = self::substitute($segment, $env, $inmath);
+            // Formulas without values of the question stay as the author wrote them: 1 V is not V.
+            $out .= $inmath && $filled !== $segment ? self::clean_math_expression($filled) : $filled;
         }
         return $out;
     }
@@ -75,35 +76,55 @@ final class castext {
      * @return string
      */
     private static function substitute(string $segment, environment $env, bool $inmath): string {
-        $segment = preg_replace_callback('/\{@(.+?)@\}/s', function (array $m) use ($env, $inmath) {
+        $segment = preg_replace_callback('/\{@(.+?)@\}/s', function (array $m) use ($env, $inmath, $segment) {
+            [[$placeholder, $pos], [$expression]] = $m;
             try {
-                $value = simplifier::simplify($env->evaluate(html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5)));
+                $value = simplifier::simplify($env->evaluate(html_entity_decode($expression, ENT_QUOTES | ENT_HTML5)));
                 $latex = htmlspecialchars(printer::latex($value), ENT_NOQUOTES);
             } catch (cas_exception $e) {
-                return $m[0];
+                return $placeholder;
             }
-            return $inmath ? $latex : '\\(' . $latex . '\\)';
-        }, $segment);
+            if (!$inmath) {
+                return '\\(' . $latex . '\\)';
+            }
+            return self::is_argument($segment, $pos) ? '{' . $latex . '}' : $latex;
+        }, $segment, -1, $count, PREG_OFFSET_CAPTURE);
         return preg_replace_callback('/\{\s*([A-Za-z][A-Za-z0-9_]*)\s*\}/', function (array $m) use ($env, $inmath, $segment) {
-            $value = $env->get($m[1]);
+            [[$placeholder, $pos], [$name]] = $m;
+            $value = $env->get($name);
             if ($value === null) {
-                return $m[0];
+                return $placeholder;
             }
             try {
                 $value = simplifier::simplify($value);
             } catch (cas_exception $e) {
                 // Too much work: the value is shown as it was entered.
-                $value = $env->get($m[1]);
+                $value = $env->get($name);
             }
             if (!$inmath) {
                 return htmlspecialchars(printer::plain($value), ENT_NOQUOTES);
             }
             $latex = printer::latex($value);
-            if (($value->is_op('+') || $value->is_op('-')) && self::is_glued($segment, $m[0])) {
+            if (self::is_argument($segment, $pos)) {
+                $latex = '{' . $latex . '}';
+            } else if (($value->is_op('+') || $value->is_op('-')) && self::is_glued($segment, $pos, strlen($placeholder))) {
                 $latex = '\\left(' . $latex . '\\right)';
             }
             return htmlspecialchars($latex, ENT_NOQUOTES);
-        }, $segment);
+        }, $segment, -1, $count, PREG_OFFSET_CAPTURE);
+    }
+
+    /**
+     * Do the braces of a placeholder also hold an argument of LaTeX?
+     *
+     * In x^{a} or \frac{a}{b} they have to stay: with 12 and 5 the formula is x^{12}, not x^12.
+     *
+     * @param string $segment
+     * @param int $pos Position of the placeholder.
+     * @return bool
+     */
+    private static function is_argument(string $segment, int $pos): bool {
+        return (bool)preg_match('/(?:[\^_}]|\\\\[A-Za-z]+)\s*$/', substr($segment, 0, $pos));
     }
 
     /**
@@ -111,16 +132,13 @@ final class castext {
      * so that a sum must be put in brackets?
      *
      * @param string $segment
-     * @param string $placeholder
+     * @param int $pos Position of the placeholder.
+     * @param int $length Length of the placeholder.
      * @return bool
      */
-    private static function is_glued(string $segment, string $placeholder): bool {
-        $pos = strpos($segment, $placeholder);
-        if ($pos === false) {
-            return false;
-        }
+    private static function is_glued(string $segment, int $pos, int $length): bool {
         $before = $pos > 0 ? $segment[$pos - 1] : ' ';
-        $after = $segment[$pos + strlen($placeholder)] ?? ' ';
+        $after = $segment[$pos + $length] ?? ' ';
         return (bool)preg_match('/[A-Za-z0-9)^*\/]/', $before) || (bool)preg_match('/[A-Za-z0-9(\\\\^]/', $after);
     }
 

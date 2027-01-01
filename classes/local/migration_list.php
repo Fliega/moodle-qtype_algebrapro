@@ -26,7 +26,7 @@ use qtype_algebrapro\migrator\stack_migrator;
  * stays fast on large sites; narrower filters show the rest.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -168,7 +168,9 @@ class migration_list {
             $record->categoryid = (int)$record->categoryid;
             $record->contextid = (int)$record->contextid;
             $record->conversion = $conversion;
-            $record->migrated = isset($migrated[$record->categoryid][$record->name . self::SUFFIX]);
+            $record->migrated = isset(
+                $migrated[$record->categoryid][\core_text::substr($record->name . self::SUFFIX, 0, 255)]
+            );
             $rows[] = $record;
         }
         return ['rows' => $rows, 'truncated' => $truncated, 'counts' => $counts];

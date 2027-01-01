@@ -24,7 +24,7 @@ use qtype_algebrapro\migrator\stack_migrator;
  * Preview of one STACK question converted to AlgebraPro, with a stress test of the result.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -88,7 +88,7 @@ class migration_report implements \renderable, \templatable {
             'ready' => $c->status === stack_migrator::READY,
             'review' => $c->status === stack_migrator::REVIEW,
             'manual' => $c->status === stack_migrator::MANUAL,
-            'issues' => array_map(fn($i) => ['text' => strip_tags($i)], $c->issues),
+            'issues' => array_map(fn($i) => ['text' => $i], $c->issues),
             'hasissues' => !empty($c->issues),
             'features' => array_map(fn($label) => ['label' => $label], $c->feature_labels()),
             'randomvars' => $c->randomvars,

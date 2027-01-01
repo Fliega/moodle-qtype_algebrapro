@@ -17,7 +17,7 @@
  * Editing form: starter templates, variant preview, stress test and the response tree editor.
  *
  * @module     qtype_algebrapro/authoring
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -25,7 +25,7 @@
 import Templates from 'core/templates';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
-import {getString} from 'core/str';
+import {getString, getStrings} from 'core/str';
 import {add as addToast} from 'core/toast';
 import {notifyFilterContentUpdated} from 'core_filters/events';
 import {request} from 'qtype_algebrapro/request';
@@ -114,7 +114,8 @@ const collectDefinition = async(contextid) => ({
     variables: document.getElementById('id_variables')?.value || '',
     inputs: JSON.stringify(collectInputs()),
     prts: document.querySelector('textarea[name="prts"]')?.value || '[]',
-    tolerance: Number(document.getElementById('id_tolerance')?.value) || 0.00001,
+    // The form also takes a decimal comma.
+    tolerance: Number(document.getElementById('id_tolerance')?.value.replace(',', '.')) || 0.00001,
 });
 
 /**
@@ -199,9 +200,20 @@ const setupTemplates = (config) => {
             select.value = '';
             return;
         }
-        await applyTemplate(template);
+        applyTemplate(template).catch(Notification.exception);
     });
 };
+
+/**
+ * Load the texts of the buttons with the page, so that none of them has to wait for the server.
+ *
+ * @returns {Promise}
+ */
+const preload = () => getStrings([
+    ...['previewloading', 'templateconfirmtitle', 'templateconfirm', 'apply'].map((key) => ({key})),
+    ...['stresstestrunning', 'stressvariant', 'templateapplied'].map((key) => ({key, param: ''})),
+    ...['stresstimedout', 'stresspassed', 'stressfailed'].map((key) => ({key, param: {passed: 0, total: 0, checked: 0}})),
+].map((one) => ({...one, component: 'qtype_algebrapro'}))).catch(() => []);
 
 /**
  * Variant preview.
@@ -215,14 +227,17 @@ const setupSimulator = (config) => {
     }
     const seed = root.querySelector('.qap-sim-seed');
     const result = root.querySelector('.qap-sim-result');
+    const buttons = root.querySelectorAll('button');
     const run = async() => {
+        if (buttons[0].disabled) {
+            return;
+        }
         const pending = new Pending('qtype_algebrapro/simulator');
-        const buttons = root.querySelectorAll('button');
         buttons.forEach((b) => {
             b.disabled = true;
         });
-        result.textContent = await getString('previewloading', 'qtype_algebrapro');
         try {
+            result.textContent = await getString('previewloading', 'qtype_algebrapro');
             const args = await collectDefinition(config.contextid);
             args.seed = Math.max(1, Math.min(1000, Number(seed.value) || 1));
             const data = await request('qtype_algebrapro_preview_variant', args);
@@ -241,8 +256,7 @@ const setupSimulator = (config) => {
             Templates.replaceNodeContents(result, html, js);
             notifyFilterContentUpdated([result]);
         } catch (e) {
-            result.textContent = '';
-            Notification.exception(e);
+            result.textContent = e.message;
         } finally {
             buttons.forEach((b) => {
                 b.disabled = false;
@@ -251,6 +265,13 @@ const setupSimulator = (config) => {
         }
     };
     root.querySelector('.qap-sim-run').addEventListener('click', run);
+    seed.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            // The key would save the question.
+            e.preventDefault();
+            run();
+        }
+    });
     root.querySelector('.qap-sim-next').addEventListener('click', () => {
         const max = Number(document.getElementById('id_numvariants')?.value) || 50;
         seed.value = String((Number(seed.value) || 0) % max + 1);
@@ -278,8 +299,8 @@ const setupStressTest = (config) => {
         button.disabled = true;
         list.replaceChildren();
         box.classList.remove('qap-stress-fail');
-        status.textContent = await getString('stresstestrunning', 'qtype_algebrapro', numvariants);
         try {
+            status.textContent = await getString('stresstestrunning', 'qtype_algebrapro', numvariants);
             const args = await collectDefinition(config.contextid);
             args.numvariants = numvariants;
             const data = await request('qtype_algebrapro_stress_test', args);
@@ -303,8 +324,8 @@ const setupStressTest = (config) => {
             }));
             addToast(text, {type: allpassed ? 'success' : 'warning'});
         } catch (e) {
-            status.textContent = await getString('stresstestidle', 'qtype_algebrapro');
-            Notification.exception(e);
+            status.textContent = '⚠ ' + e.message;
+            box.classList.add('qap-stress-fail');
         } finally {
             button.disabled = false;
             pending.resolve();
@@ -321,6 +342,7 @@ export const init = () => {
         return;
     }
     const config = JSON.parse(holder.dataset.qapConfig);
+    preload();
     PrtBuilder.init(config);
     setupTemplates(config);
     setupSimulator(config);

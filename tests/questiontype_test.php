@@ -36,7 +36,7 @@ require_once($CFG->dirroot . '/question/type/algebrapro/tests/helper.php');
  * Tests for the question type class: saving, loading, import and export.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_algebrapro
@@ -209,6 +209,8 @@ final class questiontype_test extends \advanced_testcase {
         $event = reset($imported);
         $this->assertSame(3, $event->other['imported']);
         $this->assertNotEmpty($event->get_description());
+        // The link of the log opens the list for this category.
+        $this->assertSame((string)$event->objectid, $event->get_url()->get_param('categoryid'));
     }
 
     public function test_import_bad_file(): void {
@@ -235,5 +237,46 @@ final class questiontype_test extends \advanced_testcase {
         $this->assertSame('algebrapro', $qo->qtype);
         $this->assertStringContainsString('rand_with_step', $qo->randomvars);
         $this->assertStringContainsString('[[input:ans1]]', $qo->questiontext);
+    }
+
+    /**
+     * A tolerance of a test may have a decimal comma, also in a file somebody wrote by hand.
+     */
+    public function test_tolerance_of_a_test_with_a_decimal_comma(): void {
+        $q = \test_question_maker::make_question('algebrapro', 'twoparts');
+        $prts = $q->prts;
+        $prts[0]['nodes'][0] = ['test' => 'NumRelative', 'options' => '0,1'] + $prts[0]['nodes'][0];
+        $q->prts = definition::decode_prts(json_encode($prts));
+        $this->assertSame('0.1', $q->prts[0]['nodes'][0]['options']);
+        $q->start_attempt(new \question_attempt_step(), 1);
+        [$fraction] = $q->grade_response(['ans1' => '3,2', 'ans2' => '']);
+        $this->assertEqualsWithDelta(0.5, $fraction, 1e-9);
+        // The variable of a derivative is no number.
+        $node = definition::normalise_prt(['name' => 'prt1', 'nodes' => [['test' => 'Diff', 'options' => 'x,1']]])['nodes'][0];
+        $this->assertSame('x,1', $node['options']);
+    }
+
+    /**
+     * Names and texts with special characters survive an export and an import.
+     */
+    public function test_xml_round_trip_with_special_characters(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $data = $this->create('twoparts');
+        $feedback = '<p>p&lt;0.05 &amp; "A &amp; B" ]]&gt; \\(a < b\\) – ²</p>';
+        $prts = json_decode($data->options->prts, true);
+        $prts[0]['nodes'][0]['true']['feedback'] = $feedback;
+        $prts[0]['nodes'][0]['description'] = 'if x<3 & y>"4"';
+        $DB->set_field('qtype_algebrapro_options', 'prts', \qtype_algebrapro::encode_json($prts), ['questionid' => $data->id]);
+        $DB->set_field('question', 'name', 'A & B', ['id' => $data->id]);
+        \question_bank::notify_question_edited($data->id);
+        $data = \question_bank::load_question_data($data->id);
+        $xml = (new \qformat_xml())->writequestion($data);
+        $parsed = class_exists(\core\xml_parser::class)
+            ? (new \core\xml_parser())->parse($xml, 0) : xmlize($xml, 0);
+        $imported = (new \qformat_xml())->try_importing_using_qtypes($parsed['question'], null, null, 'algebrapro');
+        $this->assertSame('A & B', $imported->name);
+        $this->assertSame($prts, json_decode($imported->prts, true));
     }
 }

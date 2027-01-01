@@ -1,4 +1,4 @@
-# Copyright 2026 Fliega (https://github.com/Fliega), author Fliega.
+# Copyright 2026 Fliega (http://fliega.com), author Fliega.
 @qtype @qtype_algebrapro
 Feature: Migrate STACK questions to AlgebraPro
   As an administrator
@@ -27,6 +27,8 @@ Feature: Migrate STACK questions to AlgebraPro
     When I log in as "admin"
     And I navigate to "Plugins > Question types > AlgebraPro > Migrate STACK questions" in site administration
     And I follow "Import STACK XML file"
+    # Somebody whose login has ended comes back to this form and not to the list.
+    And "//form[contains(@action, 'migrate.php?action=import')]" "xpath_element" should exist
     And I upload "question/type/algebrapro/tests/fixtures/stack_questions.xml" file to "Moodle XML file" filemanager
     And I set the field "Import into" to "Klausur"
     And I press "Import STACK XML file"

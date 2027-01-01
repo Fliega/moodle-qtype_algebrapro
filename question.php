@@ -18,7 +18,7 @@
  * AlgebraPro question definition class.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -47,7 +47,7 @@ use qtype_algebrapro\local\definition;
  * An AlgebraPro question: random variables, one or more math inputs and potential response trees.
  *
  * @package    qtype_algebrapro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -138,6 +138,9 @@ class qtype_algebrapro_question extends question_graded_automatically implements
         // even if a later version of the plugin evaluates random functions differently.
         $this->env = $this->new_environment();
         $this->varerror = null;
+        // What was worked out for other values does not hold any more.
+        $this->validationcache = [];
+        $this->prtcache = [];
         try {
             random_variables::restore((string)$this->randomvars, $values, $this->env);
             $this->varerror = self::find_undefined($this->env);
@@ -379,7 +382,8 @@ class qtype_algebrapro_question extends question_graded_automatically implements
         }
         $result = ['status' => 'blank', 'node' => null, 'latex' => '', 'plain' => '', 'error' => ''];
         $raw = trim($raw);
-        if ($raw !== '') {
+        // A space from another alphabet is no answer either.
+        if (core_text::strlen($raw) > parser::MAXLENGTH || input_normalizer::normalise($raw) !== '') {
             try {
                 if (core_text::strlen($raw) > parser::MAXLENGTH) {
                     throw new cas_exception('toolong', (string)parser::MAXLENGTH);
@@ -388,8 +392,9 @@ class qtype_algebrapro_question extends question_graded_automatically implements
                     [, , $num, $unit] = unit_engine::quantity(
                         $this->allowdecimalcomma ? unit_engine::decimal_points($raw) : $raw
                     );
+                    $unitlatex = preg_replace('/\^\s*\(?\s*(-?\d+)\s*\)?/', '^{$1}', str_replace('*', '\\cdot ', $unit));
                     $result['latex'] = printer::latex(parser::parse_author(input_normalizer::normalise($num))) .
-                        '\\ \\mathrm{' . str_replace(['*', '^'], ['\\cdot ', '^'], $unit) . '}';
+                        '\\ \\mathrm{' . $unitlatex . '}';
                     $result['plain'] = $num . ' ' . $unit;
                 } else {
                     $symbols = $input['type'] === 'numeric' ? [] : $this->get_student_variables();
@@ -466,7 +471,7 @@ class qtype_algebrapro_question extends question_graded_automatically implements
         foreach ($this->inputs as $input) {
             $v = $this->validate_input($input, $this->raw($response, $input['name']));
             if ($v['status'] === 'invalid') {
-                return get_string('invalidinput', 'qtype_algebrapro', ['name' => $input['name'], 'error' => $v['error']]);
+                return get_string('invalidinput', 'qtype_algebrapro', ['name' => s($input['name']), 'error' => s($v['error'])]);
             }
         }
         return get_string('pleaseanswerall', 'qtype_algebrapro');
